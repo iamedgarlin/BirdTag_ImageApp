@@ -1,4 +1,4 @@
-# PixTag-AWS-ImageApp-Group1
+# BirdTag-AWS-ImageApp-Group1
 
 
 
