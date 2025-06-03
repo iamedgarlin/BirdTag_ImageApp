@@ -1,0 +1,42 @@
+############################################
+# Dockerfile for AWS Lambda Container Image
+# 运行时：Python 3.10 (和你的 Lambda 运行时一致)
+############################################
+
+# 1. 基础镜像：AWS Lambda Python 3.10 运行时
+FROM public.ecr.aws/lambda/python:3.10
+
+# 2. 设置工作目录
+#    Lambda 在容器里会把 /var/task 作为代码的工作目录
+WORKDIR /var/task
+
+# 3. 把函数代码、模型、pip 依赖全部复制到镜像
+#    以下几行分别把：
+#      - inference_handler.py     （你的入口脚本）
+#      - bird_detection/          （模型推理相关代码）
+#      - birdnet_analyzer/        （BirdNET-Analyzer 包）
+#      - models/                  （你的 model.pt 等）
+#      - vendor/                  （pip install 安装的所有依赖）
+#    全部复制到镜像的 /var/task 目录下
+COPY inference_handler.py   /var/task/
+COPY bird_detection         /var/task/bird_detection
+COPY birdnet_analyzer       /var/task/birdnet_analyzer
+COPY models                 /var/task/models
+COPY vendor                 /var/task/vendor
+
+# 4. 安装 Linux 系统依赖（如果 pip 包里需要用到系统库）
+#    一般来说，ultralytics、supervision、librosa、tensorflow 等都已包含对应 Linux wheel，
+#    不需要在这里 apt/yum 再装额外系统包。如果以后某些库报错再回来补。
+#    这里暂时留空（如果不需要，可以删掉 RUN yum install ...）
+# RUN yum update -y && yum install -y libsndfile  # 举例，如果音频库需要这个
+
+# 5. 设置环境变量，告诉 Lambda 用哪个 Handler
+#    Lambda 镜像会读取变量 LAMBDA_TASK_ROOT，默认就是 /var/task，
+#    下面显式告诉 Lambda 执行哪个函数：inference_handler.lambda_handler
+ENV AWS_LAMBDA_FUNCTION_HANDLER=inference_handler.lambda_handler
+ENV AWS_REGION=${AWS_REGION:-us-east-1}
+
+# 6. 告诉 Lambda 容器入口脚本（entrypoint）保持默认，不用改
+#    public.ecr.aws/lambda/python:3.10 镜像自带 /var/runtime/bootstrap 入口 
+#    所以我们不需要在这里再写 ENTRYPOINT 或 CMD
+#    （除非你确实要改成别的启动方式，一般不要动）

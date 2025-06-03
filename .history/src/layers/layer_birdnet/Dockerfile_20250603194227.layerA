@@ -1,0 +1,21 @@
+# Dockerfile.layerA
+FROM public.ecr.aws/lambda/python:3.10
+
+# Layer 目录里，Lambda runtime 会把 /opt/python 下所有库挂到 sys.path
+WORKDIR /layer
+
+# 先创建 /opt/python/site-packages 目录
+RUN mkdir -p /opt/python/lib/python3.10/site-packages
+
+# 把 birdnet_analyzer 源码复制进来
+COPY ../lambda_inference/birdnet_analyzer /layer/birdnet_analyzer
+
+# 复制 requirements 文件
+COPY requirements-birdnet.txt /layer/requirements-birdnet.txt
+
+# 安装 pip 依赖到 /opt/python/lib/python3.10/site-packages
+RUN pip3 install --upgrade pip \
+ && pip3 install -r requirements-birdnet.txt -t /opt/python/lib/python3.10/site-packages
+
+# 把 birdnet_analyzer 目录也复制到 site-packages，下次 Lambda 执行时 birdnet_analyzer 会自动在 sys.path
+RUN cp -r /layer/birdnet_analyzer /opt/python/lib/python3.10/site-packages/
