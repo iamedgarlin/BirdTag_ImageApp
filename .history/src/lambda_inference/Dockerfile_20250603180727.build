@@ -1,0 +1,14 @@
+# Dockerfile.build
+FROM public.ecr.aws/lambda/python:3.10
+
+WORKDIR /build
+
+# 把本地的 requirements.txt 拷到镜像里 /build
+COPY requirements.txt /build/requirements.txt
+
+# 创建 vendor 目录
+RUN mkdir -p /build/vendor
+
+# 安装依赖到 /build/vendor
+RUN pip3 install --upgrade pip \
+ && pip3 install -r /build/requirements.txt -t /build/vendor

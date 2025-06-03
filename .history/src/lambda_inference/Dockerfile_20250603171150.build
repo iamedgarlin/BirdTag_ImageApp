@@ -1,0 +1,27 @@
+# Dockerfile.build
+# 使用 AWS Lambda 基于 Amazon Linux 2 的官方 Python 3.10 镜像作为基础：
+FROM amazonlinux:2
+
+# 安装 Python3.10、pip、git 等基础工具
+RUN yum install -y python3 python3-devel python3-pip zip \
+    && yum clean all
+
+# 设置工作目录
+WORKDIR /build
+
+# 复制 requirements.txt 到容器
+COPY requirements.txt /build/requirements.txt
+
+# 创建目录 /build/vendor 来存放 pip 安装的依赖
+RUN mkdir /build/vendor
+
+# 在 /build/vendor 安装所有依赖
+RUN pip3 install --upgrade pip \
+    && pip3 install -r requirements.txt -t /build/vendor
+
+# 最终，容器里 /build/vendor 包含了所有依赖的 Linux 版本
+# 当用户在主机上运行: 
+#   docker build -t lambda-builder -f Dockerfile.build .
+# 然后再用: 
+#   docker run --rm -v ${PWD}:/build lambda-builder cp -r /build/vendor /build
+# 就会把 vendor 目录复制到当前主机工作目录

@@ -1,0 +1,18 @@
+# Dockerfile.build
+#
+# 基于 AWS Lambda 官方 Python 3.10 运行时镜像，
+# 这样容器里的 python 就是 3.10，和你 Lambda 一模一样
+FROM public.ecr.aws/lambda/python:3.10
+
+# 指定工作目录
+WORKDIR /build
+
+# 把 requirements.txt 复制进来
+COPY requirements.txt .
+
+# 创建一个 vendor 目录用来放 pip 安装的依赖
+RUN mkdir -p /build/vendor
+
+# 在 /build/vendor 安装所有依赖
+RUN pip3 install --upgrade pip \
+ && pip3 install -r requirements.txt -t /build/vendor
