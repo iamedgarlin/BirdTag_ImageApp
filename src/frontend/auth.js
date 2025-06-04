@@ -11,10 +11,7 @@ function parseJwt(token) {
         const base64Url = token.split('.')[1];
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
         const jsonPayload = decodeURIComponent(
-            atob(base64)
-                .split('')
-                .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-                .join('')
+            atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
         );
         return JSON.parse(jsonPayload);
     } catch (e) {
@@ -22,41 +19,42 @@ function parseJwt(token) {
     }
 }
 
-// Ensure user is authenticated
-function checkAuth() {
-    const idToken = localStorage.getItem('id_token');
-
-    if (!idToken) {
-        // Not logged in, redirect to Cognito login
-        window.location.href = `${cognitoDomain}/login?response_type=token&client_id=${clientId}&redirect_uri=${loginRedirectUri}`;
-        return;
-    }
-
-    const userInfo = parseJwt(idToken);
-
-    if (userInfo) {
-        showGreeting(userInfo);
-    } else {
-        alert('Login failed or token invalid. Please try again.');
-        localStorage.removeItem('id_token');
-        window.location.href = `${cognitoDomain}/login?response_type=token&client_id=${clientId}&redirect_uri=${loginRedirectUri}`;
-    }
+// Get id_token from localStorage (for external usage)
+function getIdToken() {
+    return localStorage.getItem('id_token');
 }
 
-// Show greeting on top of the page
+// Display greeting and logout in one line
 function showGreeting(userInfo) {
-    const name = userInfo.name || userInfo.email || 'User';
-    const greeting = document.createElement('div');
-    greeting.textContent = `Hello, ${name}!`;
-    greeting.style.backgroundColor = '#f0f0f0';
-    greeting.style.padding = '10px';
-    greeting.style.textAlign = 'center';
-    greeting.style.fontWeight = 'bold';
-    greeting.style.borderBottom = '1px solid #ccc';
-    document.body.insertBefore(greeting, document.body.firstChild);
+    const name = `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim() || userInfo.email || 'User';
+
+    const authStatus = document.getElementById('auth-status');
+    authStatus.innerHTML = `
+        <div style="
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            color: #333;
+        ">
+            <span>Hello, ${name}!</span>
+            <button id="logoutBtn" style="
+                background-color: #e0e0e0;
+                color: #000;
+                border: none;
+                padding: 6px 12px;
+                border-radius: 6px;
+                font-size: 14px;
+                cursor: pointer;
+            ">Logout</button>
+        </div>
+    `;
+
+    setupLogoutButton();
 }
 
-// Setup logout button
+// Logout functionality
 function setupLogoutButton() {
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
@@ -67,8 +65,28 @@ function setupLogoutButton() {
     }
 }
 
-// Initialize auth logic
+// Ensure user is authenticated
+function checkAuth() {
+    const idToken = localStorage.getItem('id_token');
+
+    if (!idToken) {
+        // No token, redirect to index (not Cognito)
+        window.location.href = logoutRedirectUri;
+        return;
+    }
+
+    const userInfo = parseJwt(idToken);
+    if (!userInfo) {
+        alert('Login failed or token invalid. Please try again.');
+        localStorage.removeItem('id_token');
+        window.location.href = logoutRedirectUri;
+        return;
+    }
+
+    showGreeting(userInfo);
+}
+
+// Initialize
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
-    setupLogoutButton();
 });
