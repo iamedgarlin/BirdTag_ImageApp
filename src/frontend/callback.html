@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login Callback</title>
+    <script src="auth.js"></script>
 </head>
 
 <body>
@@ -21,17 +22,10 @@
 
         const idToken = extractIdTokenFromHash();
         if (idToken) {
-            // 存储 token
             localStorage.setItem("id_token", idToken);
-            // 跳转到主页面
             window.location.href = "upload.html";
         } else {
-            document.body.innerHTML = `
-        <div style="text-align:center;padding:40px;">
-          <h2>Login failed or token missing. Please try again.</h2>
-          <a href="index.html">Back to Home</a>
-        </div>
-      `;
+            handleInvalidToken(); // call from auth.js
         }
     </script>
 </body>
