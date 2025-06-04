@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login Callback</title>
+</head>
+
+<body>
+    <div style="text-align: center; padding: 40px;">
+        <h2>Logging you in...</h2>
+    </div>
+
+    <script>
+        function extractIdTokenFromHash() {
+            const hash = window.location.hash.substring(1);
+            const params = new URLSearchParams(hash);
+            return params.get("id_token");
+        }
+
+        const idToken = extractIdTokenFromHash();
+        if (idToken) {
+            // 存储 token
+            localStorage.setItem("id_token", idToken);
+            // 跳转到主页面
+            window.location.href = "upload.html";
+        } else {
+            document.body.innerHTML = `
+        <div style="text-align:center;padding:40px;">
+          <h2>Login failed or token missing. Please try again.</h2>
+          <a href="index.html">Back to Home</a>
+        </div>
+      `;
+        }
+    </script>
+</body>
+
+</html>
