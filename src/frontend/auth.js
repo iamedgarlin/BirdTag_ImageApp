@@ -1,7 +1,7 @@
 // === auth.js ===
 
 const clientId = '2s7mcpickfngpblih6psep7onl';
-const logoutRedirectUri = 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/index.html';
+const logoutRedirectUri = 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/loggedout.html';
 const loginRedirectUri = 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html';
 const cognitoDomain = 'https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com';
 
@@ -27,6 +27,27 @@ function getIdToken() {
     return localStorage.getItem('id_token');
 }
 
+// === Render navigation bar ===
+function renderNavbar() {
+    const navbarHTML = `
+        <nav class="navbar">
+            <div class="nav-container">
+                <a href="upload.html" class="nav-logo">BirdTaging</a>
+                <ul class="nav-menu">
+                    <li class="nav-item"><a href="upload.html" class="nav-link">Upload Files</a></li>
+                    <li class="nav-item"><a href="query.html" class="nav-link">Query Files</a></li>
+                    <li class="nav-item"><a href="tagging.html" class="nav-link">Manage Tags</a></li>
+                    <li class="nav-item"><a href="subscribe.html" class="nav-link">Notification</a></li>
+                </ul>
+            </div>
+        </nav>
+    `;
+    const navbarContainer = document.getElementById('navbar');
+    if (navbarContainer) {
+        navbarContainer.innerHTML = navbarHTML;
+    }
+}
+
 // === Display greeting and logout button ===
 function showGreeting(userInfo) {
     const name = `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim() || userInfo.email || 'User';
@@ -34,7 +55,7 @@ function showGreeting(userInfo) {
     const authStatus = document.getElementById('user-info');
     if (authStatus) {
         authStatus.style.margin = '0';
-        authStatus.style.padding = '6px 16px';
+        authStatus.style.padding = '10px 20px';
         authStatus.style.borderBottom = '1px solid #ccc';
 
         authStatus.innerHTML = `
@@ -43,11 +64,11 @@ function showGreeting(userInfo) {
                 justify-content: flex-end;
                 align-items: center;
                 gap: 8px;
-                font-weight: 500;
-                color: #333;
+                font-weight: normal;
                 font-size: 14px;
+                color: #333;
             ">
-                <span>Hello, ${name}!</span>
+                <span style="white-space: nowrap;">Hello, ${name}!</span>
                 <button id="logoutBtn" style="
                     background-color: #e0e0e0;
                     color: #000;
@@ -108,10 +129,12 @@ function checkAuth() {
 window.AuthUtils = {
     parseJwt,
     getIdToken,
-    showLoginError
+    showLoginError,
+    renderNavbar
 };
 
 // === Initialize on load ===
 document.addEventListener('DOMContentLoaded', () => {
+    renderNavbar();
     checkAuth();
 });
