@@ -1,0 +1,228 @@
+/* === General Styles === */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4; /* Your preferred page background color */
+    color: #333;               /* Your preferred text color */
+    margin: 0;                  /* Reset browser default margin */
+    padding: 0;                 /* Reset browser default padding */
+}
+
+/* === Navbar Styling === */
+.navbar {
+    background-color: #333;     /* Dark background for the navbar */
+    padding: 10px 20px;
+    color: white;
+    margin-bottom: 30px;        /* Space below the navbar before main content */
+}
+
+.nav-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;          /* Max width for navbar content (can be wider than page content) */
+    margin: 0 auto;             /* Center navbar content */
+}
+
+.nav-logo {
+    color: white;
+    text-decoration: none;
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.nav-menu {
+    list-style: none;
+    display: flex;
+    padding: 0;
+    margin: 0;
+}
+
+.nav-item {
+    margin-left: 20px;          /* Space between navigation items */
+}
+
+.nav-link {
+    color: white;
+    text-decoration: none;
+    font-size: 1em;
+    padding: 8px 15px;
+    border-radius: 4px;
+    transition: background-color 0.3s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background-color: #555;     /* Slightly lighter dark background on hover */
+    color: #007bff;             /* Blue color for active/hover link, consistent with buttons */
+}
+
+/* === Main Content Container === */
+.container {
+    background-color: #fff;     /* White background for content areas */
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    max-width: 500px;           /* Max width for your main content area as per your CSS */
+    margin-left: auto;          /* Center the container */
+    margin-right: auto;         /* Center the container */
+    margin-bottom: 30px;        /* Space at the bottom of the container */
+    /* The navbar's margin-bottom will create space above this container */
+}
+
+/* === Headings within Content === */
+.container h1, .container h2 {
+    text-align: center;
+    color: #333;                /* Dark grey for headings */
+    margin-top: 0;              /* Remove extra top margin if it's the first element */
+    margin-bottom: 20px;        /* Space below headings */
+}
+.container h1 {
+    font-size: 1.8em; /* Slightly larger than h2 */
+}
+
+
+/* === Form Elements & Upload Page Specific Styles === */
+.file-input-wrapper {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 2px dashed #ddd;    /* Dashed border for drop zone */
+    border-radius: 5px;
+    text-align: center;
+    cursor: pointer;
+    background-color: #f9f9f9;  /* Light background for the wrapper */
+    transition: border-color 0.3s ease, background-color 0.3s ease; /* Smooth transition */
+}
+
+.file-input-wrapper:hover {
+    border-color: #007bff;      /* Blue border on hover, consistent with buttons */
+    background-color: #f0f8ff;  /* Very light blue background on hover */
+}
+
+/* Make <p> inside more indicative if needed, or style directly */
+.file-input-wrapper p {
+    margin: 10px 0; /* Adjust spacing for the text inside */
+    color: #555;
+}
+
+input[type="file"] {
+    display: none;              /* Hide the default file input */
+}
+
+.file-name { /* This class is not used in the updated HTML for file name display in dropzone, but kept if used elsewhere */
+    margin-top: 10px;
+    font-style: italic;
+    color: #555;                /* Darker grey for file name text */
+    text-align: center;
+}
+
+/* === Buttons === */
+button, .upload-btn { /* Ensure .upload-btn also gets these base styles if used elsewhere and needs consistency */
+    background-color: #007bff;  /* Blue background for buttons */
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    display: block;             /* Make button a block element */
+    width: 100%;                /* Make button take full width of its parent */
+    margin-top: 10px;
+    text-align: center;
+    box-sizing: border-box;     /* Include padding and border in the element's total width */
+    transition: background-color 0.3s ease; /* Smooth transition for hover */
+}
+
+button:disabled, .upload-btn:disabled {
+    background-color: #ccc;     /* Grey background for disabled buttons */
+    cursor: not-allowed;
+}
+
+button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
+    background-color: #0056b3;  /* Darker blue on hover */
+}
+
+/* === Result Messages (Success/Error) === */
+/* Changed from .message to .result to match JS and HTML */
+.result {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.result.success {
+    background-color: #d4edda;  /* Light green for success */
+    color: #155724;             /* Dark green text */
+    border: 1px solid #c3e6cb;
+}
+
+.result.error {
+    background-color: #f8d7da;  /* Light red for error */
+    color: #721c24;             /* Dark red text */
+    border: 1px solid #f5c6cb;
+}
+
+/* Styles for file info display */
+.file-info {
+    margin: 20px 0;
+    padding: 15px;
+    background-color: #f8f9fa; /* Light grey background */
+    border-radius: 5px;
+    /* display: none; by default, shown by JS */
+}
+.file-info strong {
+    display: block;
+    margin-bottom: 5px;
+}
+.file-info div { /* Style for the individual lines like fileName, fileSize, fileType */
+    padding: 2px 0;
+}
+
+/* Progress Bar Styles */
+.progress-bar {
+    width: 100%;
+    height: 20px;
+    background-color: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 20px 0;
+    /* display: none; by default, shown by JS */
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: #28a745; /* Green for progress */
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+/* === Supported File Types Section === */
+.supported-types {
+    margin-top: 25px;
+    padding: 15px;
+    background-color: #f9f9f9; /* Light background to differentiate */
+    border-radius: 5px;
+    border: 1px solid #eee;
+}
+
+.supported-types h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 1.1em;
+    color: #333;
+    text-align: left; /* Override centered headings from .container h1, .container h2 if needed */
+}
+
+.type-list {
+    display: flex;
+    flex-wrap: wrap; /* Allow tags to wrap to next line */
+    gap: 8px;       /* Space between tags */
+}
+
+.type-tag {
+    background-color: #e9ecef; /* Light grey for tags */
+    color: #495057;            /* Darker text for tags */
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
