@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Upload to AWS S3</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            margin: auto;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        .file-input-wrapper {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .file-input-wrapper:hover {
+            border-color: #007bff;
+        }
+        input[type="file"] {
+            display: none; /* Hide the default input */
+        }
+        .file-name {
+            margin-top: 10px;
+            font-style: italic;
+            color: #555;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            display: block;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        button:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Upload Media File</h2>
+        <p>Supported image types: .jpg, .jpeg, .png, .gif</p>
+        <p>Supported audio types: .mp3, .wav, .ogg</p>
+        <p>Supported video types: .mp4, .webm, .mov</p>
+
+        <div class="file-input-wrapper" onclick="document.getElementById('fileInput').click();">
+            Click here to select a file
+            <div id="fileName" class="file-name">No file selected</div>
+        </div>
+        <input type="file" id="fileInput" accept=".jpg, .jpeg, .png, .gif, .mp3, .wav, .ogg, .mp4, .webm, .mov">
+
+        <button id="uploadButton" disabled>Upload File</button>
+
+        <div id="messageArea" class="message" style="display: none;"></div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadButton = document.getElementById('uploadButton');
+        const messageArea = document.getElementById('messageArea');
+        const fileNameDisplay = document.getElementById('fileName');
+
+        // Backend API Gateway URL (YOU NEED TO REPLACE THIS)
+        const apiGatewayUrl = 'YOUR_API_GATEWAY_ENDPOINT_URL_HERE';
+
+        // Define allowed file extensions (client-side check)
+        const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.mp3', '.wav', '.ogg', '.mp4', '.webm', '.mov'];
+
+        let selectedFile = null;
+
+        fileInput.addEventListener('change', function(event) {
+            selectedFile = event.target.files[0];
+            if (selectedFile) {
+                fileNameDisplay.textContent = selectedFile.name;
+                // Simple extension check for client-side validation
+                const fileExtension = selectedFile.name.substring(selectedFile.name.lastIndexOf('.')).toLowerCase();
+                if (allowedExtensions.includes(fileExtension)) {
+                    uploadButton.disabled = false;
+                    hideMessage();
+                } else {
+                    displayMessage(`File type ${fileExtension} is not supported. Please select an allowed image, audio, or video file.`, 'error');
+                    uploadButton.disabled = true;
+                    selectedFile = null; // Reset selection
+                    fileNameDisplay.textContent = 'No file selected';
+                    fileInput.value = ''; // Clear the file input visually
+                }
+            } else {
+                fileNameDisplay.textContent = 'No file selected';
+                uploadButton.disabled = true;
+                selectedFile = null;
+            }
+        });
+
+        uploadButton.addEventListener('click', async function() {
+            if (!selectedFile) {
+                displayMessage('Please select a file first.', 'error');
+                return;
+            }
+
+            if (apiGatewayUrl === 'YOUR_API_GATEWAY_ENDPOINT_URL_HERE') {
+                displayMessage('Error: API Gateway URL is not configured. Please contact the administrator.', 'error');
+                return;
+            }
+
+            uploadButton.disabled = true;
+            uploadButton.textContent = 'Uploading...';
+            displayMessage('Uploading file...', 'success'); // Using 'success' style for ongoing process for now
+
+            const formData = new FormData();
+            formData.append('file', selectedFile); // The name 'file' should match what your Lambda function expects
+
+            try {
+                // Note: If your API Gateway requires specific Content-Type (e.g., application/octet-stream or multipart/form-data)
+                // and Lambda processes binary files via API Gateway proxy integration,
+                // you might need to adjust fetch headers or API Gateway settings.
+                // For Lambda Proxy Integration, API Gateway often Base64 encodes the file content,
+                // which then needs decoding in Lambda. Using presigned URLs to upload directly to S3 can simplify the frontend.
+                // This example assumes API Gateway and Lambda are configured to correctly handle FormData sent via fetch.
+
+                const response = await fetch(apiGatewayUrl, {
+                    method: 'POST',
+                    body: formData,
+                    // headers: {
+                    //   'Content-Type': 'multipart/form-data' // fetch usually sets the correct Content-Type for FormData automatically
+                    // }
+                });
+
+                if (response.ok) {
+                    const result = await response.json(); // Assuming the backend returns JSON on success
+                    displayMessage('File uploaded successfully!' + (result.message ? ` Server message: ${result.message}` : ''), 'success');
+                    fileNameDisplay.textContent = 'No file selected';
+                    fileInput.value = ''; // Clear the selected file from input
+                    selectedFile = null;
+                } else {
+                    // Try to parse the error message from the server if available
+                    const errorResult = await response.json().catch(() => ({ message: 'Could not parse server error message.' }));
+                    displayMessage(`Upload failed: ${response.status} ${response.statusText}. ` + (errorResult.message || ''), 'error');
+                }
+            } catch (error) {
+                console.error('Network error during upload:', error);
+                displayMessage('A network error occurred during upload: ' + error.message, 'error');
+            } finally {
+                uploadButton.disabled = false; // Re-enable button
+                uploadButton.textContent = 'Upload File';
+            }
+        });
+
+        function displayMessage(message, type) {
+            messageArea.textContent = message;
+            messageArea.className = `message ${type}`; // Applies 'success' or 'error' class
+            messageArea.style.display = 'block';
+        }
+
+        function hideMessage() {
+            messageArea.style.display = 'none';
+            messageArea.textContent = '';
+        }
+    </script>
+</body>
+</html>
