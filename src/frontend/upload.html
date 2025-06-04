@@ -208,16 +208,16 @@
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
-        // Add this part to highlight the active navigation link
-        document.addEventListener('DOMContentLoaded', function () {
-            const currentPage = window.location.pathname.split('/').pop() || 'index.html'; // Default to index.html if path is '/'
-            const navLinks = document.querySelectorAll('.nav-menu .nav-link');
-            navLinks.forEach(link => {
-                if (link.getAttribute('href') === currentPage) {
-                    link.classList.add('active');
-                }
-            });
-        });
+        // // Add this part to highlight the active navigation link
+        // document.addEventListener('DOMContentLoaded', function () {
+        //     const currentPage = window.location.pathname.split('/').pop() || 'index.html'; // Default to index.html if path is '/'
+        //     const navLinks = document.querySelectorAll('.nav-menu .nav-link');
+        //     navLinks.forEach(link => {
+        //         if (link.getAttribute('href') === currentPage) {
+        //             link.classList.add('active');
+        //         }
+        //     });
+        // });
 
         // Function to decode JWT
         function parseJwt(token) {
@@ -238,6 +238,14 @@
 
         // Display user greeting at the top of the body
         document.addEventListener('DOMContentLoaded', function () {
+            const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+            const navLinks = document.querySelectorAll('.nav-menu .nav-link');
+            navLinks.forEach(link => {
+                if (link.getAttribute('href') === currentPage) {
+                    link.classList.add('active');
+                }
+            });
+
             const idToken = new URLSearchParams(window.location.hash).get('id_token');
             const userInfo = parseJwt(idToken);
             if (userInfo) {
