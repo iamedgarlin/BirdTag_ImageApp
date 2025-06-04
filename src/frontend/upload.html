@@ -29,8 +29,10 @@
         </div>
     </nav>
 
-    <div class="container"> <h1>Birdtag File Uploader</h1>
-        <div class="file-input-wrapper" id="uploadArea"> <p>Drag & drop your file here or click to browse</p>
+    <div class="container">
+        <h1>Birdtag File Uploader</h1>
+        <div class="file-input-wrapper" id="uploadArea">
+            <p>Drag & drop your file here or click to browse</p>
             <input type="file" id="fileInput" class="file-input"
                 accept=".jpg,.jpeg,.png,.gif,.mp3,.wav,.ogg,.mp4,.webm,.mov">
         </div>
@@ -207,7 +209,7 @@
         }
 
         // Add this part to highlight the active navigation link
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const currentPage = window.location.pathname.split('/').pop() || 'index.html'; // Default to index.html if path is '/'
             const navLinks = document.querySelectorAll('.nav-menu .nav-link');
             navLinks.forEach(link => {
@@ -216,6 +218,41 @@
                 }
             });
         });
+
+        // Function to decode JWT
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(
+                    atob(base64)
+                        .split('')
+                        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+                        .join('')
+                );
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Display user greeting at the top of the body
+        document.addEventListener('DOMContentLoaded', function () {
+            const idToken = new URLSearchParams(window.location.hash).get('id_token');
+            const userInfo = parseJwt(idToken);
+            if (userInfo) {
+                const name = userInfo.name || userInfo.email || 'User';
+                const greeting = document.createElement('div');
+                greeting.textContent = `Hello, ${name}!`;
+                greeting.style.backgroundColor = '#f0f0f0';
+                greeting.style.padding = '10px';
+                greeting.style.textAlign = 'center';
+                greeting.style.fontWeight = 'bold';
+                greeting.style.borderBottom = '1px solid #ccc';
+                document.body.insertBefore(greeting, document.body.firstChild);
+            }
+        });
     </script>
 </body>
+
 </html>
