@@ -1,204 +1,212 @@
-# inference_handler.py
-
 import os
 import json
+import tempfile
+import subprocess
 import boto3
+from urllib.parse import unquote_plus
 from datetime import datetime
-import torch
 
-# ——— 1. DynamoDB table name & region ———
-REGION_NAME = os.getenv("AWS_REGION", "us-east-1")
-TABLE_NAME = os.getenv("DYNAMODB_TABLE_NAME", "BirdMediaFiles")
+# YOLO (image reasoning) related
+from ultralytics import YOLO
 
-# ——— 2. Initialize the AWS client ———
-s3 = boto3.client("s3", region_name=REGION_NAME)
-dynamodb = boto3.client("dynamodb", region_name=REGION_NAME)
+# Supervision is used to process inference results into detections
+import supervision as sv
 
-# ——— 3. Model loading (globally loaded only once) ———
-# 模型权重放在 models/model.pt
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "model.pt")
-try:
-    # Use ultralytics hub to load, or you can change to torch.load(MODEL_PATH)
-    yolo_model = torch.hub.load('ultralytics/yolov5', 'custom', path=MODEL_PATH, force_reload=False)
-except Exception as e:
-    print("Model loading failed: ", e)
-    yolo_model = None
+# OpenCV is used to read images
+import cv2 as cv
 
-# ——— 4. Auxiliary function: image reasoning, return label → quantity ———
-def infer_image_simplified(local_path, conf_threshold=0.5):
-    """
-    Use YOLO to do inference on the image and return a dict with the key being the bird name 
-    and the value being the number of occurrences (int).
-    """
-    if yolo_model is None:
-        return {}
+# The core module of BirdNET-Analyzer (audio inference), called via CLI
+# CLI see implementation in birdnet_analyzer/cli.py, using "birdnet-analyze" subcommand
+# Here just execute birdnet-analyze to get JSON output
+# See birdnet_analyzer/analyze/cli.py for details
+CLI_CMD = "/var/task/vendor/bin/birdnet-analyze"
 
-    results = yolo_model(local_path)
-    tags_count = {}
-    # results.xyxy[0] 中每行是 [x1, y1, x2, y2, confidence, class]
-    for *box, conf, cls in results.xyxy[0].cpu().numpy():
-        if conf < conf_threshold:
-            continue
-        label = yolo_model.names[int(cls)]
-        tags_count[label] = tags_count.get(label, 0) + 1
-    return tags_count
+# AWS Client
+s3_client = boto3.client('s3')
+dynamodb_client = boto3.client('dynamodb')
 
-# ——— 5. Auxiliary function: video inference, take the first 150 frames for statistics ———
-def infer_video_simplified(local_path, conf_threshold=0.5, max_frames=150):
-    """
-    Use YOLO to infer the video frame by frame, only count the first max_frames frames, 
-    and return label → number of occurrences (int).
-    """
-    if yolo_model is None:
-        return {}
+# Read from environment variables
+TABLE_NAME = os.environ.get('DYNAMODB_TABLE_NAME', 'BirdMediaFiles')
+MIN_CONFIDENCE = float(os.environ.get('MIN_CONFIDENCE', '0.25'))
 
-    import cv2
-    cap = cv2.VideoCapture(local_path)
-    tags_count = {}
-    frame_count = 0
+# Model file path (relative to /var/task)
+YOLO_MODEL_PATH = os.environ.get('YOLO_MODEL_PATH', '/var/task/bird_detection/model.pt')
+# The default model path of BirdNET-Analyzer will be automatically loaded by CLI, so only the output path is passed in here.
 
-    while cap.isOpened() and frame_count < max_frames:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        frame_count += 1
-        results = yolo_model(frame)
-        for *box, conf, cls in results.xyxy[0].cpu().numpy():
-            if conf < conf_threshold:
-                continue
-            label = yolo_model.names[int(cls)]
-            tags_count[label] = tags_count.get(label, 0) + 1
-
-    cap.release()
-    return tags_count
-
-# ——— 6. Auxiliary function: audio reasoning (example: here only open_audio_file is called) ———
-def infer_audio_simplified(local_path):
-    """
-    Currently, we only demonstrate how to call birdnet_analyzer.audio to open an audio file.
-    Later, we need to call the real identification function in the birdnet_analyzer.analyze subpackage.
-    Return a dict with the key being the bird name and the value being the number of occurrences (fixed dummy_tag in the example). 
-    """
-    try:
-        from birdnet_analyzer.audio import open_audio_file
-        sig, rate = open_audio_file(local_path, sample_rate=48000, offset=0.0, duration=None)
-        # TODO: 这里替换为真正的 BirdNET-Analyzer 推理逻辑。
-        return {"dummy_tag": 1}
-    except Exception as e:
-        print("音频推理失败：", e)
-        return {}
-
-# ——— 7. Main function ———
 def lambda_handler(event, context):
     """
-    Triggered when a new object is created in the "uploads/" directory under S3:
-    1. Download the file to /tmp
-    2. Call the corresponding inference function (image/video/audio)
-    3. Write to the DynamoDB main table (PK=FILE#<S3_url>, SK=METADATA, FileType, S3ThumbnailUrl(image), DetectedTags, UploadTimestamp)
-    4. Write GSI for each tag (PK=TAG#<tag>, SK=FILE#<S3_url>, BirdCountInFile=<number>)
+    Lambda entry, for S3 ObjectCreated event:
+   - If the uploaded file is an image (jpg/jpeg/png), call run_image_inference()
+   - If the uploaded file is an audio (wav/mp3/flac/ogg/m4a/aac), call run_audio_inference()
+   The inference result is written to DynamoDB: Main Item + GSI Item (TAG#<species>).
     """
-
-    # —— 7.1 Parsing S3 Events —— 
+    print("Event received:", json.dumps(event))
     try:
-        record = event["Records"][0]
-        bucket = record["s3"]["bucket"]["name"]
-        key = record["s3"]["object"]["key"]
+        for record in event.get('Records', []):
+            bucket = record['s3']['bucket']['name']
+            key = unquote_plus(record['s3']['object']['key'])
+
+            ext = key.lower().split('.')[-1]
+            if ext in ['jpg', 'jpeg', 'png']:
+                print(f"Starting image inference for {bucket}/{key}")
+                run_image_inference(bucket, key)
+            elif ext in ['wav', 'mp3', 'flac', 'ogg', 'm4a', 'aac']:
+                print(f"Starting audio inference for {bucket}/{key}")
+                run_audio_inference(bucket, key)
+            else:
+                print(f"Unsupported file type, skipping: {key}")
+
+        return {
+            'statusCode': 200,
+            'body': json.dumps('Lambda execution finished')
+        }
     except Exception as e:
-        print("Unable to parse S3 event:", e)
-        return {"statusCode": 400, "body": "Bad S3 event"}
+        print(f"Error in lambda_handler: {e}")
+        return {
+            'statusCode': 500,
+            'body': json.dumps(f"Error: {str(e)}")
+        }
 
-    # —— 7.2 Only process files under uploads/ —— 
-    if not key.startswith("uploads/"):
-        print(f"Skip objects not under uploads/: {key}")
-        return {"statusCode": 200, "body": "Skip non-uploads key"}
 
-    # —— 7.3 Download the file to /tmp —— 
-    local_filename = os.path.basename(key)
-    local_path = f"/tmp/{local_filename}"
+def run_image_inference(bucket, key):
+    """
+    1. Download images from S3 to /tmp/<random file>
+    2. Use ultralytics YOLO model for inference
+    3. Extract labels + quantities
+    4. Write to DynamoDB (Main item + GSI items)
+    """
+    # 1. Download to a temporary file
+    suffix = os.path.splitext(key)[1]
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        local_path = tmp.name
+    s3_client.download_file(bucket, key, local_path)
+    print(f"Downloaded image to {local_path}")
+
+    # 2. Load the YOLO model and perform inference
     try:
-        s3.download_file(bucket, key, local_path)
-    except Exception as e:
-        print("Failed to download the file:", e)
-        return {"statusCode": 500, "body": "S3 download error"}
+        model = YOLO(YOLO_MODEL_PATH)
+        result = model(local_path)[0]
+        # ultralytics returns result.boxes.cls(Tensor), .conf(Tensor)
+        class_dict = model.names
+    except Exception as ex:
+        print(f"YOLO model load or inference failed: {ex}")
+        return
 
-    # —— 7.4 Determine the type and infer based on the extension —— 
-    ext = local_filename.lower().split(".")[-1]
-    if ext in ["jpg", "jpeg", "png"]:
-        file_type = "image"
-        tags_count = infer_image_simplified(local_path, conf_threshold=0.5)
-    elif ext in ["mp4", "mov", "avi", "mkv"]:
-        file_type = "video"
-        tags_count = infer_video_simplified(local_path, conf_threshold=0.5)
-    elif ext in ["wav", "mp3", "flac"]:
-        file_type = "audio"
-        tags_count = infer_audio_simplified(local_path)
-    else:
-        print(f"Unsupported file types:{ext}")
-        file_type = "unknown"
-        tags_count = {}
+    # 3. Count the number of occurrences of each category (confidence > MIN_CONFIDENCE)
+    detected = {}
+    try:
+        cls_ids = result.boxes.cls.cpu().numpy().astype(int)
+        confs   = result.boxes.conf.cpu().numpy()
+        for cls_id, conf in zip(cls_ids, confs):
+            if conf >= MIN_CONFIDENCE:
+                name = class_dict[cls_id]
+                detected[name] = detected.get(name, 0) + 1
+        print(f"Image inference result for {key}: {detected}")
+    except Exception as ex:
+        print(f"Error parsing YOLO results: {ex}")
+        detected = {}
 
-    # —— 7.5 Construct DynamoDB main table Item —— 
-    s3_url = f"s3://{bucket}/{key}"
-    pk = f"FILE#{s3_url}"
+    # 4. Writing to DynamoDB
+    put_to_dynamodb(bucket, key, "image", detected, thumbnail_url="")
+
+
+def run_audio_inference(bucket, key):
+    """
+    1. Download audio from S3 to /tmp/<random file>
+    2. Call BirdNET-Analyzer CLI (birdnet-analyze) to output JSON
+    3. Extract common_name and count from JSON
+    4. Write to DynamoDB (Main item + GSI items)
+    """
+    # 1. download
+    suffix = os.path.splitext(key)[1]
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        local_path = tmp.name
+    s3_client.download_file(bucket, key, local_path)
+    print(f"Downloaded audio to {local_path}")
+
+    # 2. 调用 birdnet-analyze CLI，输出临时 JSON 文件
+    #    CLI 格式：birdnet-analyze -i <输入音频> -o <输出JSON路径> --min_conf <MIN_CONFIDENCE>
+    out_json = local_path + ".json"
+    cmd = [
+        CLI_CMD,
+        "-i", local_path,
+        "-o", out_json,
+        "--min_conf", str(MIN_CONFIDENCE)
+    ]
+    try:
+        # 注意：CLI_CMD 一般会是 "/var/task/vendor/bin/birdnet-analyze"
+        subprocess.run(cmd, check=True)
+        print(f"BirdNET-Analyzer CLI finished, output: {out_json}")
+    except Exception as ex:
+        print(f"Error running BirdNET-Analyzer CLI: {ex}")
+        return
+
+    # 3. 读取 JSON，统计 common_name 次数
+    detected = {}
+    try:
+        with open(out_json, 'r', encoding='utf-8') as f:
+            analysis = json.load(f)
+        # BirdNET-Analyzer JSON 结构示例（部分）：
+        # {
+        #   "analysis_rate": 1.0,
+        #   "units": [ { "common_name": "American Robin", "confidence": 0.56, ...}, ... ],
+        #   ...
+        # }
+        for unit in analysis.get("units", []):
+            name = unit.get("common_name")
+            if name:
+                detected[name] = detected.get(name, 0) + 1
+        print(f"Audio inference result for {key}: {detected}")
+    except Exception as ex:
+        print(f"Error reading/parsing BirdNET JSON: {ex}")
+        detected = {}
+
+    # 4. 写入 DynamoDB
+    put_to_dynamodb(bucket, key, "audio", detected, thumbnail_url="")
+
+
+def put_to_dynamodb(bucket, key, file_type, detected_map, thumbnail_url=""):
+    """
+    Write the inference results of a file to DynamoDB:
+    - Main record (PK="FILE#s3://bucket/key", SK="METADATA")
+    - If there is a bird in detected_map, insert the GSI index record (PK="TAG#<name>", SK="FILE#s3://bucket/key")
+    """
+    file_url = f"s3://{bucket}/{key}"
+    pk = f"FILE#{file_url}"
     sk = "METADATA"
+    timestamp = datetime.utcnow().isoformat()
 
-    # 7.5.1 DetectedTags: Map<String, Map<N>>  Format
-    detected_tags_map = {}
-    for tag, count in tags_count.items():
-        # DynamoDB expects numeric types to be represented as strings
-        detected_tags_map[tag] = {"N": str(count)}
+    # 构造 DetectedTags Map (DynamoDB 格式)
+    tags_map = {}
+    for name, count in detected_map.items():
+        # 计数要用 Number 类型
+        tags_map[name] = {"N": str(count)}
 
-    # 7.5.2 If it is an image, prepare the thumbnail URL
-    thumbnail_url = None
-    if file_type == "image":
-        # Convention: Thumbnails are placed in the thumbnails/ directory of the same bucket
-        thumb_key = key.replace("uploads/", "thumbnails/")
-        thumbnail_url = f"s3://{bucket}/{thumb_key}"
-
-    # 7.5.3 UploadTimestamp，ISO 8601 UTC
-    upload_ts = datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
-
-    # 7.5.4 Organize the main table attributes to be written
     item = {
-        "PK": {"S": pk},
-        "SK": {"S": sk},
-        "FileType": {"S": file_type},
-        "DetectedTags": {"M": detected_tags_map},
-        "UploadTimestamp": {"S": upload_ts}
+        "PK":             {"S": pk},
+        "SK":             {"S": sk},
+        "FileType":       {"S": file_type},
+        "OriginalUrl":    {"S": f"https://{bucket}.s3.amazonaws.com/{key}"},
+        "ThumbnailUrl":   {"S": thumbnail_url or ""},
+        "DetectedTags":   {"M": tags_map},
+        "UploadTimestamp": {"S": timestamp}
     }
-    if thumbnail_url:
-        item["S3ThumbnailUrl"] = {"S": thumbnail_url}
 
-    # If there is a UserId, get it from the event or environment variable and pass it in
-
-    # 7.5.5 Write to main table
     try:
-        dynamodb.put_item(TableName=TABLE_NAME, Item=item)
-        print(f"The main table is inserted successfully: {pk}")
+        dynamodb_client.put_item(TableName=TABLE_NAME, Item=item)
+        print(f"Main record written to DynamoDB for {file_url}")
     except Exception as e:
-        print("Failed to write to the main table: ", e)
+        print(f"Error writing main record to DynamoDB: {e}")
 
-    # —— 7.6 Write GSI index items for each tag ——
-    # GSI structure: PK="TAG#<tag>", SK="FILE#<s3_url>", BirdCountInFile=<number>
-    for tag, count in tags_count.items():
-        tag_pk = f"TAG#{tag}"
+    # 写 GSI 项：如果没有任何标签（detected_map 为空），则可跳过
+    for name, count in detected_map.items():
+        gsi_item = {
+            "PK":              {"S": f"TAG#{name}"},
+            "SK":              {"S": pk},
+            "BirdCountInFile": {"N": str(count)}
+        }
         try:
-            dynamodb.put_item(
-                TableName=TABLE_NAME,
-                Item={
-                    "PK": {"S": tag_pk},
-                    "SK": {"S": pk},
-                    "BirdCountInFile": {"N": str(count)}
-                }
-            )
-            print(f"GSI Insert Successful: {tag_pk} -> {pk} ({count})")
+            dynamodb_client.put_item(TableName=TABLE_NAME, Item=gsi_item)
+            print(f"GSI record written: TAG#{name} -> {pk}")
         except Exception as e:
-            print(f"GSI write failed (tag={tag}, file={pk}): ", e)
-
-    return {
-        "statusCode": 200,
-        "body": json.dumps({
-            "message": "Inference done",
-            "DetectedTags": tags_count
-        })
-    }
+            print(f"Error writing GSI record for TAG#{name}: {e}")

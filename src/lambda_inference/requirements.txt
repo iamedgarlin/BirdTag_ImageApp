@@ -1,13 +1,19 @@
-ultralytics
-supervision
-opencv-python
-numpy
-matplotlib
-requests
+# src/lambda_inference/requirements.txt
+
+# 图像推理所需
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.2.1+cpu
+torchvision==0.17.1+cpu
+ultralytics>=8.0.0
+opencv-python-headless==4.9.0.80
+supervision>=0.25.1
+
+# 音频推理所需
 librosa
-resampy
-tensorflow==2.15.1
-scikit-learn==1.6.1
-tqdm
 soundfile
+birdnet-analyzer>=2.0.0
+
+# 基础依赖
+numpy<2
+requests
 scipy
