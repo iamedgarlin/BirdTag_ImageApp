@@ -9,9 +9,9 @@ opencv-python-headless==4.9.0.80
 supervision>=0.25.1
 
 # 音频推理所需
-librosa
+# librosa
 soundfile
-birdnet-analyzer>=2.0.0
+# birdnet-analyzer>=2.0.0
 
 # 基础依赖
 numpy<2

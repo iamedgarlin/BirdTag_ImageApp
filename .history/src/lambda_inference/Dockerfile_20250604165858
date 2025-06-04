@@ -1,9 +1,7 @@
-# src/lambda_inference/Dockerfile
-
 ############################################
-# 1. 基础镜像：AWS Lambda Python 3.10
+# 1. 基础镜像：AWS Lambda Python 3.11
 ############################################
-FROM public.ecr.aws/lambda/python:3.10
+FROM public.ecr.aws/lambda/python:3.11
 
 ############################################
 # 2. 设置工作目录：/var/task（Lambda 默认）
@@ -38,8 +36,11 @@ RUN pip install --upgrade pip && \
 ENV PYTHONPATH="/var/task/vendor:${PYTHONPATH}"
 
 ############################################
-# 8. 设置 Lambda Handler
+# 8. （可选）你仍然可以设置环境变量，但关键是下面的 CMD
 ############################################
 ENV AWS_LAMBDA_FUNCTION_HANDLER=inference_handler.lambda_handler
 
-# 不需要显式写 ENTRYPOINT，因为 AWS Lambda 基础镜像会自动加载 /var/runtime/bootstrap
+############################################
+# 9. 指定 CMD，让 Lambda runtime 知道 handler
+############################################
+CMD ["inference_handler.lambda_handler"]

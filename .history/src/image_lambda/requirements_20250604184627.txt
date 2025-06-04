@@ -1,0 +1,17 @@
+# 使用 PyTorch CPU 版本
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.2.1+cpu
+torchvision==0.17.1+cpu
+
+# YOLO 推理
+ultralytics>=8.0.0
+
+# OpenCV 无 GUI 版本
+opencv-python-headless==4.9.0.80
+
+# 用来将 YOLO 输出转换为可画框的 format
+supervision>=0.25.1
+
+# 基础依赖
+numpy<2
+requests

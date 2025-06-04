@@ -1,0 +1,18 @@
+FROM public.ecr.aws/lambda/python:3.11
+
+RUN yum install -y mesa-libGL && \
+    yum clean all
+
+WORKDIR /var/task
+COPY requirements.txt   .
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt -t ./vendor
+
+COPY lambda_function.py  /var/task/
+COPY model.pt            /var/task/
+COPY bird_detection      /var/task/bird_detection
+COPY birdnet_analyzer    /var/task/birdnet_analyzer
+
+ENV PYTHONPATH="/var/task/vendor:${PYTHONPATH}"
+
+CMD ["lambda_function.lambda_handler"]

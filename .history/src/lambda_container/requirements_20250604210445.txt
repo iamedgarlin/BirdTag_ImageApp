@@ -1,0 +1,21 @@
+# ===== YOLO  =====
+ultralytics>=8.0.0
+supervision 
+opencv-python-headless==4.9.0.80
+
+# ===== PyTorch & TorchVision =====
+torch==2.2.1+cpu
+torchvision==0.17.1+cpu
+
+# ===== BirdNET-Analyzer  =====
+librosa
+resampy
+tensorflow==2.15.1
+scikit-learn==1.6.1
+tqdm
+
+
+numpy
+requests
+boto3              # Access AWS S3, DynamoDB, SNS, etc.
+--extra-index-url https://download.pytorch.org/whl/cpu
