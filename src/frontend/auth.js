@@ -19,7 +19,7 @@ function parseJwt(token) {
     }
 }
 
-// Get id_token from localStorage (for external usage)
+// Get id_token from localStorage
 function getIdToken() {
     return localStorage.getItem('id_token');
 }
@@ -27,8 +27,7 @@ function getIdToken() {
 // Display greeting and logout in one line
 function showGreeting(userInfo) {
     const name = `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim() || userInfo.email || 'User';
-
-    const authStatus = document.getElementById('auth-status');
+    const authStatus = document.getElementById('user-info');
     authStatus.innerHTML = `
         <div style="
             display: flex;
@@ -37,6 +36,8 @@ function showGreeting(userInfo) {
             gap: 12px;
             font-weight: 500;
             color: #333;
+            flex-wrap: nowrap;
+            white-space: nowrap;
         ">
             <span>Hello, ${name}!</span>
             <button id="logoutBtn" style="
@@ -50,7 +51,6 @@ function showGreeting(userInfo) {
             ">Logout</button>
         </div>
     `;
-
     setupLogoutButton();
 }
 
@@ -60,7 +60,12 @@ function setupLogoutButton() {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
             localStorage.removeItem('id_token');
-            window.location.href = `${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${logoutRedirectUri}`;
+            // Attempt Cognito logout, then manually redirect to index
+            fetch(`${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${logoutRedirectUri}`)
+                .catch(() => { }) // swallow errors
+                .finally(() => {
+                    window.location.href = logoutRedirectUri;
+                });
         });
     }
 }
@@ -68,9 +73,7 @@ function setupLogoutButton() {
 // Ensure user is authenticated
 function checkAuth() {
     const idToken = localStorage.getItem('id_token');
-
     if (!idToken) {
-        // No token, redirect to index (not Cognito)
         window.location.href = logoutRedirectUri;
         return;
     }
