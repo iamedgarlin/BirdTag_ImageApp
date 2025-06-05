@@ -1,139 +1,123 @@
 // === auth.js ===
 
-const clientId = '2s7mcpickfngpblih6psep7onl';
-const logoutRedirectUri = 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/loggedout.html';
-const loginRedirectUri = 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html';
-const cognitoDomain = 'https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com';
+const AUTH_CONFIG = {
+    clientId: '2s7mcpickfngpblih6psep7onl',
+    logoutRedirectUri: 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/loggedout.html',
+    loginRedirectUri: 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html',
+    cognitoDomain: 'https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com'
+};
 
-// === Decode JWT token ===
+// === JWT Tools ===
 function parseJwt(token) {
     try {
         const base64Url = token.split('.')[1];
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
         const jsonPayload = decodeURIComponent(
-            atob(base64)
-                .split('')
-                .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-                .join('')
+            atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
         );
         return JSON.parse(jsonPayload);
     } catch (e) {
+        console.error('Failed to parse token:', e);
         return null;
     }
 }
 
-// === Get id_token from localStorage ===
 function getIdToken() {
     return localStorage.getItem('id_token');
 }
 
-// === Render navigation bar ===
+function removeIdToken() {
+    localStorage.removeItem('id_token');
+}
+
+// === Navigation Bar ===
 function renderNavbar() {
     const navbarHTML = `
         <nav class="navbar">
             <div class="nav-container">
                 <a href="upload.html" class="nav-logo">BirdTaging</a>
                 <ul class="nav-menu">
-                    <li class="nav-item"><a href="upload.html" class="nav-link">Upload Files</a></li>
-                    <li class="nav-item"><a href="query.html" class="nav-link">Query Files</a></li>
+                    <li class="nav-item"><a href="upload.html" class="nav-link">Upload</a></li>
+                    <li class="nav-item"><a href="query.html" class="nav-link">Query</a></li>
                     <li class="nav-item"><a href="tagging.html" class="nav-link">Manage Tags</a></li>
                     <li class="nav-item"><a href="subscribe.html" class="nav-link">Notification</a></li>
                 </ul>
             </div>
         </nav>
     `;
+
     const navbarContainer = document.getElementById('navbar');
     if (navbarContainer) {
         navbarContainer.innerHTML = navbarHTML;
     }
 }
 
-// === Display greeting and logout button ===
+// === Greeting Bar ===
 function showGreeting(userInfo) {
     const name = `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim() || userInfo.email || 'User';
-
     const authStatus = document.getElementById('user-info');
-    if (authStatus) {
-        authStatus.style.margin = '0';
-        authStatus.style.padding = '10px 20px';
-        authStatus.style.borderBottom = '1px solid #ccc';
 
+    if (authStatus) {
         authStatus.innerHTML = `
-            <div style="
-                display: flex;
-                justify-content: flex-end;
-                align-items: center;
-                gap: 8px;
-                font-weight: normal;
-                font-size: 14px;
-                color: #333;
-            ">
-                <span style="white-space: nowrap;">Hello, ${name}!</span>
-                <button id="logoutBtn" style="
-                    background-color: #e0e0e0;
-                    color: #000;
-                    border: none;
-                    padding: 4px 10px;
-                    border-radius: 4px;
-                    font-size: 13px;
-                    cursor: pointer;
-                ">Logout</button>
+            <div class="user-info-container">
+                <span class="user-greeting">Hello, ${name}!</span>
+                <button id="logoutBtn" class="logout-btn">Logout</button>
             </div>
         `;
-
         setupLogoutButton();
     }
 }
 
-// === Logout function ===
+// === Logout ===
 function setupLogoutButton() {
-    const logoutBtn = document.getElementById('logoutBtn');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => {
-            localStorage.removeItem('id_token');
-            window.location.href = `${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${logoutRedirectUri}`;
+    const btn = document.getElementById('logoutBtn');
+    if (btn) {
+        btn.addEventListener('click', () => {
+            removeIdToken();
+            window.location.href = `${AUTH_CONFIG.cognitoDomain}/logout?client_id=${AUTH_CONFIG.clientId}&logout_uri=${AUTH_CONFIG.logoutRedirectUri}`;
         });
     }
 }
 
-// === Display login error (for shared usage) ===
+// === Login Error ===
 function showLoginError() {
     document.body.innerHTML = `
-        <div style="text-align:center; padding: 40px;">
+        <div class="login-error">
             <h2>Login failed or token missing. Please try again.</h2>
-            <a href="index.html" style="color: blue; text-decoration: underline;">Back to Home</a>
+            <a href="index.html" class="error-link">Back to Home</a>
         </div>
     `;
 }
 
-// === Check authentication and inject greeting ===
+// === Check Auth ===
 function checkAuth() {
-    const idToken = localStorage.getItem('id_token');
-
-    if (!idToken) {
-        window.location.href = logoutRedirectUri;
+    const token = getIdToken();
+    if (!token) {
+        window.location.href = AUTH_CONFIG.logoutRedirectUri;
         return;
     }
 
-    const userInfo = parseJwt(idToken);
-    if (!userInfo) {
-        localStorage.removeItem('id_token');
-        window.location.href = logoutRedirectUri;
+    const user = parseJwt(token);
+    if (!user) {
+        removeIdToken();
+        window.location.href = AUTH_CONFIG.logoutRedirectUri;
         return;
     }
 
-    showGreeting(userInfo);
+    showGreeting(user);
 }
 
-// === Export for reuse in callback page ===
+// === Public API ===
 window.AuthUtils = {
     parseJwt,
     getIdToken,
     showLoginError,
-    renderNavbar
+    renderNavbar,
+    checkAuth,
+    AUTH_CONFIG
 };
 
-// === Initialize on load ===
+// === Init ===
 document.addEventListener('DOMContentLoaded', () => {
     renderNavbar();
     checkAuth();
