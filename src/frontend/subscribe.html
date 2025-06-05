@@ -6,20 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Email Notification Subscriptions</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="auth.js" defer></script>
 </head>
 
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <a href="upload.html" class="nav-logo">BirdTagging</a>
-            <ul class="nav-menu">
-                <li class="nav-item"><a href="upload.html" class="nav-link">Upload Files</a></li>
-                <li class="nav-item"><a href="query.html" class="nav-link">Query Files</a></li>
-                <li class="nav-item"><a href="tagging.html" class="nav-link">Manage Tags</a></li>
-                <li class="nav-item"><a href="subscribe.html" class="nav-link active">Notification</a></li>
-            </ul>
-        </div>
-    </nav>
+    <!-- Navigation bar + user greeting -->
+    <div id="navbar"></div>
+    <div id="user-info"></div>
 
     <div class="container">
         <h1>Subscribe to Label Notifications</h1>
@@ -38,6 +31,10 @@
     </div>
 
     <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            requireAuth(); // enforce login
+        });
+
         document.getElementById('subscribeBtn').addEventListener('click', async () => {
             const email = document.getElementById('emailInput').value.trim();
             const label = document.getElementById('labelInput').value.trim();
