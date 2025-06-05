@@ -4,25 +4,21 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Email Notification Subscriptions</title>
+    <title>Subscribe to Label</title>
     <link rel="stylesheet" href="style.css" />
     <script src="auth.js" defer></script>
 </head>
 
 <body>
-    <!-- Navigation bar + user greeting -->
+    <!-- Navbar + user greeting -->
     <div id="navbar"></div>
     <div id="user-info"></div>
 
     <div class="container">
-        <h1>Subscribe to Label Notifications</h1>
+        <h1>Subscribe to a Label</h1>
 
-        <label for="emailInput"><strong>Enter Your Email:</strong></label>
-        <input type="email" id="emailInput" placeholder="e.g. you@example.com"
-            style="width: 100%; padding: 10px; margin-top: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px;" />
-
-        <label for="labelInput"><strong>Enter Label You Want to Subscribe:</strong></label>
-        <input type="text" id="labelInput" placeholder="e.g. crow, owl, sparrow"
+        <label for="labelInput"><strong>Enter Label to Subscribe:</strong></label>
+        <input type="text" id="labelInput" placeholder="e.g. owl, pigeon, crow"
             style="width: 100%; padding: 10px; margin-top: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px;" />
 
         <button id="subscribeBtn">Subscribe</button>
@@ -32,37 +28,39 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            requireAuth(); // enforce login
+            requireAuth(); // force login
         });
 
         document.getElementById('subscribeBtn').addEventListener('click', async () => {
-            const email = document.getElementById('emailInput').value.trim();
             const label = document.getElementById('labelInput').value.trim();
             const resultEl = document.getElementById('subscribeResult');
 
-            if (!email || !label) {
-                resultEl.textContent = 'Email or label is missing.';
+            if (!label) {
+                resultEl.textContent = 'Label cannot be empty.';
                 resultEl.className = 'result error';
                 resultEl.style.display = 'block';
                 return;
             }
 
+            const token = AuthUtils.getIdToken();
+
             try {
-                const response = await fetch('https://j781p3oxqb.execute-api.us-east-1.amazonaws.com/v1/subscribe', {
+                const res = await fetch('https://j781p3oxqb.execute-api.us-east-1.amazonaws.com/v1/subscribe', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
                     },
-                    body: JSON.stringify({ email, label })
+                    body: JSON.stringify({ label })
                 });
 
-                const resData = await response.json();
+                const data = await res.json();
 
-                if (response.ok) {
-                    resultEl.textContent = `Subscribed to label "${label}" successfully!`;
+                if (res.ok) {
+                    resultEl.textContent = `Successfully subscribed to "${label}"!`;
                     resultEl.className = 'result success';
                 } else {
-                    resultEl.textContent = `Subscription failed: ${resData.error || 'Unknown error'}`;
+                    resultEl.textContent = `Subscription failed: ${data.error || res.status}`;
                     resultEl.className = 'result error';
                 }
             } catch (err) {

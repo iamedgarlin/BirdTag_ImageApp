@@ -213,3 +213,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 });
+
+function getCurrentUserEmail() {
+    const token = getIdToken();
+    if (!token || !isTokenValid(token)) return null;
+
+    const user = parseJwt(token);
+    return user ? user.email : null;
+}
+
+function getAuthToken() {
+    return getIdToken();
+}

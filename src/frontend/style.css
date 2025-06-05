@@ -288,3 +288,45 @@ button:not(#logoutBtn):not(.logout-btn):hover:not(:disabled),
     border-radius: 4px;
     font-size: 0.9em;
 }
+
+.file-entry {
+    padding: 10px;
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #fefefe;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.file-entry img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 10px;
+    border-radius: 4px;
+}
+
+.tag {
+    display: inline-block;
+    background-color: #e0f3ff;
+    color: #007bff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    margin-right: 5px;
+    margin-bottom: 4px;
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+    justify-content: space-around;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.button-row .upload-btn {
+    width: auto !important;
+    flex: 1;
+    margin-top: 0;
+}
