@@ -5,28 +5,174 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login Callback</title>
-    <script src="auth.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+        }
+
+        .loading-container {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-container {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .error-link {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            margin: 10px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .error-link.secondary {
+            background: #28a745;
+        }
+    </style>
 </head>
 
 <body>
-    <div style="text-align: center; padding: 40px;">
+    <div class="loading-container" id="loadingContainer">
         <h2>Logging you in...</h2>
+        <div class="spinner"></div>
+        <p>Please wait while we redirect you.</p>
     </div>
 
     <script>
+        // JWT parsing function (copied from auth.js in case it's not loaded yet)
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(
+                    atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+                );
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                console.error('Failed to parse token:', e);
+                return null;
+            }
+        }
+
         function extractIdTokenFromHash() {
             const hash = window.location.hash.substring(1);
             const params = new URLSearchParams(hash);
             return params.get("id_token");
         }
 
-        const idToken = extractIdTokenFromHash();
-        if (idToken) {
-            localStorage.setItem("id_token", idToken);
-            window.location.href = "upload.html";
-        } else {
-            handleInvalidToken(); // call from auth.js
+        function showError(message = "There was an error processing your login. Please try again.") {
+            document.body.innerHTML = `
+                <div class="error-container">
+                    <h2>Login Failed</h2>
+                    <p>${message}</p>
+                    <div>
+                        <a href="index.html" class="error-link">Back to Home</a>
+                        <button onclick="redirectToLogin()" class="error-link secondary">Try Login Again</button>
+                    </div>
+                </div>
+            `;
         }
+
+        function redirectToLogin() {
+            const AUTH_CONFIG = {
+                clientId: '2s7mcpickfngpblih6psep7onl',
+                loginRedirectUri: 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html',
+                cognitoDomain: 'https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com'
+            };
+
+            const loginUrl = `${AUTH_CONFIG.cognitoDomain}/login?client_id=${AUTH_CONFIG.clientId}&response_type=token&scope=openid+profile+email&redirect_uri=${AUTH_CONFIG.loginRedirectUri}`;
+            window.location.href = loginUrl;
+        }
+
+        function handleCallback() {
+            console.log("Starting callback handling...");
+            console.log("Current URL:", window.location.href);
+            console.log("Hash:", window.location.hash);
+
+            try {
+                const idToken = extractIdTokenFromHash();
+                console.log("Extracted token:", idToken ? "Token found" : "No token");
+
+                if (idToken) {
+                    // Validate token before storing
+                    const parsed = parseJwt(idToken);
+                    console.log("Parsed token:", parsed ? "Valid" : "Invalid");
+
+                    if (parsed && parsed.exp > Math.floor(Date.now() / 1000)) {
+                        console.log("Token is valid, storing and redirecting...");
+                        localStorage.setItem("id_token", idToken);
+
+                        // Add a small delay to ensure storage is complete
+                        setTimeout(() => {
+                            // Clear the hash from URL before redirecting
+                            window.location.replace("upload.html");
+                        }, 500);
+                    } else {
+                        console.error("Token is invalid or expired");
+                        showError("The login token is invalid or expired. Please try logging in again.");
+                    }
+                } else {
+                    console.error("No token found in URL hash");
+                    // Check if there's an error in the hash
+                    const hash = window.location.hash.substring(1);
+                    const params = new URLSearchParams(hash);
+                    const error = params.get("error");
+                    const errorDescription = params.get("error_description");
+
+                    if (error) {
+                        console.error("OAuth error:", error, errorDescription);
+                        showError(`Login error: ${errorDescription || error}`);
+                    } else {
+                        showError("No login token was received. Please try logging in again.");
+                    }
+                }
+            } catch (error) {
+                console.error("Callback error:", error);
+                showError("An unexpected error occurred during login. Please try again.");
+            }
+        }
+
+        // Start handling callback immediately
+        handleCallback();
     </script>
 </body>
 

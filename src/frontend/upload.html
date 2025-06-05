@@ -52,6 +52,7 @@
         const API_ENDPOINT = 'https://j781p3oxqb.execute-api.us-east-1.amazonaws.com/v1/upload';
         let selectedFile = null;
 
+        // DOM elements
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadBtn = document.getElementById('uploadBtn');
@@ -59,62 +60,73 @@
         const progressFill = document.getElementById('progressFill');
         const result = document.getElementById('result');
 
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
-            uploadArea.addEventListener(event, preventDefaults);
-            document.body.addEventListener(event, preventDefaults);
-        });
+        // Drag and drop event handlers
+        function setupDragAndDrop() {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
+                uploadArea.addEventListener(event, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
 
-        ['dragenter', 'dragover'].forEach(event => {
-            uploadArea.addEventListener(event, () => uploadArea.classList.add('dragover'));
-        });
+            ['dragenter', 'dragover'].forEach(event => {
+                uploadArea.addEventListener(event, () => uploadArea.classList.add('dragover'));
+            });
 
-        ['dragleave', 'drop'].forEach(event => {
-            uploadArea.addEventListener(event, () => uploadArea.classList.remove('dragover'));
-        });
+            ['dragleave', 'drop'].forEach(event => {
+                uploadArea.addEventListener(event, () => uploadArea.classList.remove('dragover'));
+            });
 
-        uploadArea.addEventListener('drop', e => {
-            if (e.dataTransfer.files.length > 0) handleFileSelection(e.dataTransfer.files[0]);
-        });
+            uploadArea.addEventListener('drop', e => {
+                const files = e.dataTransfer.files;
+                if (files.length > 0) handleFileSelection(files[0]);
+            });
 
-        uploadArea.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', e => {
-            if (e.target.files.length > 0) handleFileSelection(e.target.files[0]);
-        });
-
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
+            uploadArea.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', e => {
+                const files = e.target.files;
+                if (files.length > 0) handleFileSelection(files[0]);
+            });
         }
 
         function handleFileSelection(file) {
             selectedFile = file;
+
+            // Update file info display
             document.getElementById('fileName').textContent = file.name;
             document.getElementById('fileSize').textContent = `Size: ${formatFileSize(file.size)}`;
             document.getElementById('fileType').textContent = `Type: ${file.type || 'Unknown'}`;
+
+            // Show file info and enable upload button
             document.getElementById('fileInfo').style.display = 'block';
             uploadBtn.disabled = false;
             result.style.display = 'none';
         }
 
         function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
             const sizes = ['Bytes', 'KB', 'MB', 'GB'];
             const i = Math.floor(Math.log(bytes) / Math.log(1024));
             return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
         }
 
         async function uploadFile() {
-            if (!selectedFile) return showResult('No file selected', 'error');
+            if (!selectedFile) {
+                showResult('No file selected', 'error');
+                return;
+            }
+
+            const idToken = window.AuthUtils?.getIdToken();
+            if (!idToken) {
+                showResult('Authentication required. Please login first.', 'error');
+                return;
+            }
 
             try {
-                uploadBtn.disabled = true;
-                uploadBtn.textContent = 'Getting upload URL...';
-                progressBar.style.display = 'block';
-                progressFill.style.width = '10%';
+                updateUploadState('Getting upload URL...', 10);
 
-                const idToken = localStorage.getItem('id_token');
-                if (!idToken) throw new Error('Authentication token not found');
-
-                const res = await fetch(API_ENDPOINT, {
+                // Get presigned URL
+                const response = await fetch(API_ENDPOINT, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -123,42 +135,68 @@
                     body: JSON.stringify({ filename: selectedFile.name })
                 });
 
-                if (!res.ok) throw new Error((await res.json()).error || 'Failed to get upload URL');
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+                }
 
-                const { presignedPost, ...data } = await res.json();
-                progressFill.style.width = '30%';
-                uploadBtn.textContent = 'Uploading...';
+                const { presignedPost, ...data } = await response.json();
+                updateUploadState('Uploading...', 30);
 
+                // Upload file to S3
                 const formData = new FormData();
-                Object.entries(presignedPost.fields).forEach(([k, v]) => formData.append(k, v));
+                Object.entries(presignedPost.fields).forEach(([key, value]) => {
+                    formData.append(key, value);
+                });
                 formData.append('file', selectedFile);
 
-                const uploadRes = await fetch(presignedPost.url, { method: 'POST', body: formData });
-                if (!uploadRes.ok) throw new Error('Upload failed');
+                const uploadResponse = await fetch(presignedPost.url, {
+                    method: 'POST',
+                    body: formData
+                });
 
-                progressFill.style.width = '100%';
+                if (!uploadResponse.ok) {
+                    throw new Error(`Upload failed: HTTP ${uploadResponse.status}`);
+                }
+
+                updateUploadState('Upload Complete', 100);
                 showResult(`Upload successful! File: ${data.fileName}`, 'success');
 
-            } catch (err) {
-                console.error(err);
-                showResult(`Error: ${err.message}`, 'error');
+            } catch (error) {
+                console.error('Upload error:', error);
+                showResult(`Upload failed: ${error.message}`, 'error');
             } finally {
-                uploadBtn.disabled = false;
-                uploadBtn.textContent = 'Upload File';
-                setTimeout(() => {
-                    progressBar.style.display = 'none';
-                    progressFill.style.width = '0%';
-                }, 2000);
+                resetUploadState();
             }
         }
 
-        uploadBtn.addEventListener('click', uploadFile);
+        function updateUploadState(text, progress) {
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = text;
+            progressBar.style.display = 'block';
+            progressFill.style.width = `${progress}%`;
+        }
+
+        function resetUploadState() {
+            setTimeout(() => {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload File';
+                progressBar.style.display = 'none';
+                progressFill.style.width = '0%';
+            }, 2000);
+        }
 
         function showResult(message, type) {
             result.innerHTML = message;
             result.className = `result ${type}`;
             result.style.display = 'block';
         }
+
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop();
+            uploadBtn.addEventListener('click', uploadFile);
+        });
     </script>
 </body>
 

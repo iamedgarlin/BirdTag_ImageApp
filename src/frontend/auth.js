@@ -30,6 +30,17 @@ function removeIdToken() {
     localStorage.removeItem('id_token');
 }
 
+function isTokenValid(token) {
+    if (!token) return false;
+
+    const parsed = parseJwt(token);
+    if (!parsed) return false;
+
+    // Check if token is expired (exp is in seconds, Date.now() is in milliseconds)
+    const now = Math.floor(Date.now() / 1000);
+    return parsed.exp > now;
+}
+
 // === Navigation Bar ===
 function renderNavbar() {
     const navbarHTML = `
@@ -72,53 +83,133 @@ function showGreeting(userInfo) {
 function setupLogoutButton() {
     const btn = document.getElementById('logoutBtn');
     if (btn) {
-        btn.addEventListener('click', () => {
-            removeIdToken();
-            window.location.href = `${AUTH_CONFIG.cognitoDomain}/logout?client_id=${AUTH_CONFIG.clientId}&logout_uri=${AUTH_CONFIG.logoutRedirectUri}`;
-        });
+        btn.addEventListener('click', logout);
     }
+}
+
+function logout() {
+    removeIdToken();
+    window.location.href = `${AUTH_CONFIG.cognitoDomain}/logout?client_id=${AUTH_CONFIG.clientId}&logout_uri=${AUTH_CONFIG.logoutRedirectUri}`;
 }
 
 // === Login Error ===
 function showLoginError() {
-    document.body.innerHTML = `
-        <div class="login-error">
-            <h2>Login failed or token missing. Please try again.</h2>
-            <a href="index.html" class="error-link">Back to Home</a>
+    const container = document.querySelector('.container') || document.body;
+    container.innerHTML = `
+        <div class="login-error" style="text-align: center; padding: 40px; margin: 20px;">
+            <h2>Login failed or token missing</h2>
+            <p>Please login to access this page.</p>
+            <div style="margin-top: 20px;">
+                <a href="index.html" class="error-link" style="display: inline-block; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 4px; margin-right: 10px;">Back to Home</a>
+                <button onclick="redirectToLogin()" class="error-link" style="padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">Login Now</button>
+            </div>
         </div>
     `;
+}
+
+// === Redirect to Login ===
+function redirectToLogin() {
+    const loginUrl = `${AUTH_CONFIG.cognitoDomain}/login?client_id=${AUTH_CONFIG.clientId}&response_type=token&scope=openid+profile+email&redirect_uri=${AUTH_CONFIG.loginRedirectUri}`;
+    window.location.href = loginUrl;
 }
 
 // === Check Auth ===
 function checkAuth() {
     const token = getIdToken();
-    if (!token) {
-        window.location.href = AUTH_CONFIG.logoutRedirectUri;
-        return;
+
+    // If no token or invalid token, show login error instead of redirecting
+    if (!token || !isTokenValid(token)) {
+        if (token) {
+            // Remove expired token
+            removeIdToken();
+        }
+        showLoginError();
+        return false;
     }
 
     const user = parseJwt(token);
     if (!user) {
         removeIdToken();
-        window.location.href = AUTH_CONFIG.logoutRedirectUri;
-        return;
+        showLoginError();
+        return false;
     }
 
+    // User is authenticated, show greeting and return true
     showGreeting(user);
+    return true;
+}
+
+// === Check Auth for Protected Pages ===
+function requireAuth() {
+    const token = getIdToken();
+
+    // If no token or invalid token, show login error
+    if (!token || !isTokenValid(token)) {
+        if (token) {
+            // Remove expired token
+            removeIdToken();
+        }
+        showLoginError();
+        return false;
+    }
+
+    const user = parseJwt(token);
+    if (!user) {
+        removeIdToken();
+        showLoginError();
+        return false;
+    }
+
+    // 修复：验证成功后显示用户信息和logout按钮
+    showGreeting(user);
+
+    return true;
+}
+
+// === Handle Invalid Token (for callback page) ===
+function handleInvalidToken() {
+    showLoginError();
 }
 
 // === Public API ===
 window.AuthUtils = {
     parseJwt,
     getIdToken,
+    removeIdToken,
+    isTokenValid,
     showLoginError,
     renderNavbar,
     checkAuth,
+    requireAuth,
+    logout,
+    redirectToLogin,
+    handleInvalidToken,
     AUTH_CONFIG
 };
 
 // === Init ===
 document.addEventListener('DOMContentLoaded', () => {
     renderNavbar();
-    checkAuth();
+
+    // Only check auth on protected pages, not all pages
+    const protectedPages = ['upload.html', 'query.html', 'tagging.html', 'subscribe.html'];
+    const currentPage = window.location.pathname.split('/').pop();
+
+    // Don't run auth check on callback page
+    if (currentPage === 'callback.html') {
+        return; // Let callback.html handle its own logic
+    }
+
+    if (protectedPages.includes(currentPage)) {
+        requireAuth();
+    } else {
+        // For non-protected pages, just show greeting if user is logged in
+        const token = getIdToken();
+        if (token && isTokenValid(token)) {
+            const user = parseJwt(token);
+            if (user) {
+                showGreeting(user);
+            }
+        }
+    }
 });
