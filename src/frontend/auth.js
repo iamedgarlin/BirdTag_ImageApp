@@ -46,7 +46,7 @@ function renderNavbar() {
     const navbarHTML = `
         <nav class="navbar">
             <div class="nav-container">
-                <a href="upload.html" class="nav-logo">BirdTaging</a>
+                <a href="upload.html" class="nav-logo">BirdTagging</a>
                 <ul class="nav-menu">
                     <li class="nav-item"><a href="upload.html" class="nav-link">Upload</a></li>
                     <li class="nav-item"><a href="query.html" class="nav-link">Query</a></li>
