@@ -21,21 +21,8 @@ def get_file_extension(filename):
 
 def determine_upload_path(filename):
     """Determine upload path based on file type"""
-    if not filename:
-        return "uploads/"
-    
-    ext = get_file_extension(filename)
-    if not ext:
-        return "uploads/"
-    
-    ext_with_dot = f".{ext}"
-    
-    if ext_with_dot in SUPPORTED_IMAGE_TYPES:
-        return "uploads/images/"
-    elif ext_with_dot in SUPPORTED_AUDIO_TYPES or ext_with_dot in SUPPORTED_VIDEO_TYPES:
-        return "uploads/"
-    else:
-        return "uploads/"
+    # All files will now go into the 'uploads/' directory
+    return "uploads/"
 
 def is_supported_file_type(filename):
     """Check if file type is supported"""
@@ -99,7 +86,7 @@ def lambda_handler(event, context):
             unique_filename = f"{original_filename}_{uuid.uuid4().hex[:8]}"
         
         # Determine upload path
-        upload_path = determine_upload_path(unique_filename)
+        upload_path = determine_upload_path(unique_filename) # This will now always return "uploads/"
         s3_key = f"{upload_path}{unique_filename}"
         
         print(f"Original filename: {original_filename}")

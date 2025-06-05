@@ -6,36 +6,44 @@ from io import BytesIO
 s3 = boto3.client('s3')
 
 def lambda_handler(event, context):
+    buffer = None # Initialize for the finally block
     try:
-        print("Event received:", event)
+        print("Event received:", event) # Print the event for easier debugging
         
-        # Get bucket name and uploaded file key from S3 event
-        bucket = event['Records'][0]['s3']['bucket']['name']
-        key = event['Records'][0]['s3']['object']['key']
+        # Corrected: Get bucket and key from the 'detail' field of the EventBridge event
+        bucket = event['detail']['bucket']['name']
+        key = event['detail']['object']['key']
         
-        # Skip if it's not an image file or already a thumbnail
-        if not key.lower().endswith(('.jpg', '.jpeg', '.png')) or "thumbnails/" in key:
-            print("Not an image or already a thumbnail. Skipping.")
-            return {"message": "Not an image or already a thumbnail."}
+        print(f"Processing s3://{bucket}/{key}")
+
+        # Internal Lambda filtering logic (as a second line of defense after EventBridge rule filtering)
+        if not key.lower().endswith(('.jpg', '.jpeg', '.png')):
+            print(f"File {key} is not a recognized image type (as per Lambda check). Skipping.")
+            return {"message": "Not an image type (Lambda check)."}
+        
+        if "thumbnails/" in key: # Avoid processing files in the thumbnails/ directory to prevent recursion
+            print(f"File {key} is already in thumbnails directory. Skipping.")
+            return {"message": "File in thumbnails directory."}
         
         # Download the image from S3
         response = s3.get_object(Bucket=bucket, Key=key)
-        image = Image.open(response['Body'])
+        image_data = response['Body'] # Get Body directly, Pillow can handle the stream
+        image = Image.open(image_data)
         
-        # Generate thumbnail (longest side not exceeding 300 pixels)
+        print(f"Image {key} downloaded and opened.")
+
+        # Generate thumbnail
         image.thumbnail((300, 300))
         
-        # Save thumbnail to buffer
+        # Save thumbnail to in-memory buffer
         buffer = BytesIO()
-        # Preserve original format if possible, otherwise use JPEG
         original_format = image.format if image.format in ['JPEG', 'PNG'] else 'JPEG'
         image.save(buffer, format=original_format)
         buffer.seek(0)
         
-        # Target path: thumbnails/original_filename
+        # Target path for the thumbnail
         thumb_key = f"thumbnails/{os.path.basename(key)}"
         
-        # Set appropriate content type based on format
         content_type = 'image/jpeg' if original_format == 'JPEG' else 'image/png'
         
         # Upload thumbnail to S3
@@ -46,19 +54,23 @@ def lambda_handler(event, context):
             ContentType=content_type
         )
         
-        print(f"Thumbnail saved to {thumb_key}")
+        print(f"Thumbnail saved to s3://{bucket}/{thumb_key}")
         return {
             "statusCode": 200,
-            "message": f"Thumbnail created: {thumb_key}"
+            "message": f"Thumbnail created: s3://{bucket}/{thumb_key}"
         }
         
     except Exception as e:
-        print(f"Error processing image: {str(e)}")
+        # Try to include bucket and key in the error message (if they were assigned in the try block)
+        bucket_name_for_error = event.get('detail', {}).get('bucket', {}).get('name', 'UNKNOWN_BUCKET')
+        key_name_for_error = event.get('detail', {}).get('object', {}).get('key', 'UNKNOWN_KEY')
+        print(f"Error processing image s3://{bucket_name_for_error}/{key_name_for_error}: {str(e)}")
+        # import traceback # Uncomment for full stack trace
+        # print(traceback.format_exc())
         return {
             "statusCode": 500,
             "message": f"Error: {str(e)}"
         }
     finally:
-        # Close buffer if it exists
-        if 'buffer' in locals():
+        if buffer: # Ensure buffer was defined
             buffer.close()
