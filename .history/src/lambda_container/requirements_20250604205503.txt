@@ -1,0 +1,23 @@
+# ===== YOLO & 相关视觉库 =====
+ultralytics>=8.0.0            # YOLOv8 Python API
+supervision                   # YOLO 结果可视化 & 追踪，通常会拉入依赖
+opencv-python-headless==4.9.0.80
+
+# ===== PyTorch（CPU 版） & TorchVision =====
+# 注意：在 AWS Lambda 基础镜像里，pip 默认从 PyPI 下载。要使用 PyTorch CPU 版，请加上 --extra-index-url。
+torch==2.2.1+cpu
+torchvision==0.17.1+cpu
+
+# ===== BirdNET-Analyzer 运行时依赖 =====
+librosa
+resampy
+tensorflow==2.15.1
+scikit-learn==1.6.1
+tqdm
+
+
+numpy
+matplotlib         # YOLO visualization may be used
+requests
+Pillow 
+boto3              # Access AWS S3, DynamoDB, SNS, etc.
