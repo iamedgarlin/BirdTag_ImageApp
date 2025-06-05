@@ -1,10 +1,11 @@
-FROM public.ecr.aws/lambda/python:3.10
+FROM public.ecr.aws/lambda/python:3.11
+
+RUN yum install -y mesa-libGL && \
+    yum clean all
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY bird_detection ./bird_detection
-COPY model.pt .
-COPY lambda_function.py .
+COPY . .
 
-CMD ["lambda_function.lambda_handler"]
+CMD [ "lambda_function.lambda_handler" ]
