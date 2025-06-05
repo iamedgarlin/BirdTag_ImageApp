@@ -1,26 +1,26 @@
 /* === General Styles === */
 body {
     font-family: Arial, sans-serif;
-    background-color: #f4f4f4; /* Your preferred page background color */
-    color: #333;               /* Your preferred text color */
-    margin: 0;                  /* Reset browser default margin */
-    padding: 0;                 /* Reset browser default padding */
+    background-color: #f4f4f4;
+    color: #333;
+    margin: 0;
+    padding: 0;
 }
 
 /* === Navbar Styling === */
 .navbar {
-    background-color: #333;     /* Dark background for the navbar */
+    background-color: #333;
     padding: 10px 20px;
     color: white;
-    margin-bottom: 30px;        /* Space below the navbar before main content */
+    margin-bottom: 0;
 }
 
 .nav-container {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    max-width: 1200px;          /* Max width for navbar content (can be wider than page content) */
-    margin: 0 auto;             /* Center navbar content */
+    max-width: 1200px;
+    margin: 0 auto;
 }
 
 .nav-logo {
@@ -38,7 +38,7 @@ body {
 }
 
 .nav-item {
-    margin-left: 20px;          /* Space between navigation items */
+    margin-left: 20px;
 }
 
 .nav-link {
@@ -52,97 +52,159 @@ body {
 
 .nav-link:hover,
 .nav-link.active {
-    background-color: #555;     /* Slightly lighter dark background on hover */
-    color: #007bff;             /* Blue color for active/hover link, consistent with buttons */
+    background-color: #555;
+    color: #007bff;
+}
+
+/* === Greeting & Logout Button Container === */
+#user-info {
+    margin: 0;
+    padding: 0 20px;
+    height: 40px;
+    border-bottom: 1px solid #e5e5e5;
+    background-color: #fafafa;
+}
+
+#user-info>div,
+#user-info .user-info-container {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#user-info span,
+#user-info .user-greeting {
+    font-size: 12px;
+    color: #555;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+/* === Logout Button Specific Styles === */
+#user-info #logoutBtn,
+#user-info .logout-btn {
+    background: #ff5252;
+    color: white;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 2px rgba(255, 82, 82, 0.2);
+    width: auto;
+    height: 24px;
+    line-height: 1;
+    flex-shrink: 0;
+    display: inline-block;
+    margin: 0;
+    text-align: center;
+}
+
+#user-info #logoutBtn:hover,
+#user-info .logout-btn:hover {
+    background: #ff3030;
+    box-shadow: 0 2px 4px rgba(255, 82, 82, 0.3);
+}
+
+#user-info #logoutBtn:active,
+#user-info .logout-btn:active {
+    transform: scale(0.95);
 }
 
 /* === Main Content Container === */
 .container {
-    background-color: #fff;     /* White background for content areas */
+    background-color: #fff;
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    max-width: 500px;           /* Max width for your main content area as per your CSS */
-    margin-left: auto;          /* Center the container */
-    margin-right: auto;         /* Center the container */
-    margin-bottom: 30px;        /* Space at the bottom of the container */
-    /* The navbar's margin-bottom will create space above this container */
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+    margin-top: 30px;
+    margin-bottom: 30px;
 }
 
 /* === Headings within Content === */
-.container h1, .container h2 {
+.container h1,
+.container h2 {
     text-align: center;
-    color: #333;                /* Dark grey for headings */
-    margin-top: 0;              /* Remove extra top margin if it's the first element */
-    margin-bottom: 20px;        /* Space below headings */
-}
-.container h1 {
-    font-size: 1.8em; /* Slightly larger than h2 */
+    color: #333;
+    margin-top: 0;
+    margin-bottom: 20px;
 }
 
+.container h1 {
+    font-size: 1.8em;
+}
 
 /* === Form Elements & Upload Page Specific Styles === */
 .file-input-wrapper {
     margin-bottom: 15px;
     padding: 10px;
-    border: 2px dashed #ddd;    /* Dashed border for drop zone */
+    border: 2px dashed #ddd;
     border-radius: 5px;
     text-align: center;
     cursor: pointer;
-    background-color: #f9f9f9;  /* Light background for the wrapper */
-    transition: border-color 0.3s ease, background-color 0.3s ease; /* Smooth transition */
+    background-color: #f9f9f9;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
 }
 
 .file-input-wrapper:hover {
-    border-color: #007bff;      /* Blue border on hover, consistent with buttons */
-    background-color: #f0f8ff;  /* Very light blue background on hover */
+    border-color: #007bff;
+    background-color: #f0f8ff;
 }
 
-/* Make <p> inside more indicative if needed, or style directly */
 .file-input-wrapper p {
-    margin: 10px 0; /* Adjust spacing for the text inside */
+    margin: 10px 0;
     color: #555;
 }
 
 input[type="file"] {
-    display: none;              /* Hide the default file input */
+    display: none;
 }
 
-.file-name { /* This class is not used in the updated HTML for file name display in dropzone, but kept if used elsewhere */
+.file-name {
     margin-top: 10px;
     font-style: italic;
-    color: #555;                /* Darker grey for file name text */
+    color: #555;
     text-align: center;
 }
 
-/* === Buttons === */
-button, .upload-btn { /* Ensure .upload-btn also gets these base styles if used elsewhere and needs consistency */
-    background-color: #007bff;  /* Blue background for buttons */
+/* === General Buttons (excluding logout) === */
+button:not(#logoutBtn):not(.logout-btn),
+.upload-btn {
+    background-color: #007bff;
     color: white;
     padding: 10px 15px;
     border: none;
     border-radius: 5px;
     cursor: pointer;
     font-size: 16px;
-    display: block;             /* Make button a block element */
-    width: 100%;                /* Make button take full width of its parent */
+    display: block;
+    width: 100%;
     margin-top: 10px;
     text-align: center;
-    box-sizing: border-box;     /* Include padding and border in the element's total width */
-    transition: background-color 0.3s ease; /* Smooth transition for hover */
+    box-sizing: border-box;
+    transition: background-color 0.3s ease;
 }
 
-button:disabled, .upload-btn:disabled {
-    background-color: #ccc;     /* Grey background for disabled buttons */
+button:not(#logoutBtn):not(.logout-btn):disabled,
+.upload-btn:disabled {
+    background-color: #ccc;
     cursor: not-allowed;
 }
 
-button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
-    background-color: #0056b3;  /* Darker blue on hover */
+button:not(#logoutBtn):not(.logout-btn):hover:not(:disabled),
+.upload-btn:hover:not(:disabled) {
+    background-color: #0056b3;
 }
 
 /* === Result Messages (Success/Error) === */
-/* Changed from .message to .result to match JS and HTML */
 .result {
     margin-top: 15px;
     padding: 10px;
@@ -151,14 +213,14 @@ button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
 }
 
 .result.success {
-    background-color: #d4edda;  /* Light green for success */
-    color: #155724;             /* Dark green text */
+    background-color: #d4edda;
+    color: #155724;
     border: 1px solid #c3e6cb;
 }
 
 .result.error {
-    background-color: #f8d7da;  /* Light red for error */
-    color: #721c24;             /* Dark red text */
+    background-color: #f8d7da;
+    color: #721c24;
     border: 1px solid #f5c6cb;
 }
 
@@ -166,15 +228,16 @@ button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
 .file-info {
     margin: 20px 0;
     padding: 15px;
-    background-color: #f8f9fa; /* Light grey background */
+    background-color: #f8f9fa;
     border-radius: 5px;
-    /* display: none; by default, shown by JS */
 }
+
 .file-info strong {
     display: block;
     margin-bottom: 5px;
 }
-.file-info div { /* Style for the individual lines like fileName, fileSize, fileType */
+
+.file-info div {
     padding: 2px 0;
 }
 
@@ -186,12 +249,11 @@ button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
     border-radius: 10px;
     overflow: hidden;
     margin: 20px 0;
-    /* display: none; by default, shown by JS */
 }
 
 .progress-fill {
     height: 100%;
-    background-color: #28a745; /* Green for progress */
+    background-color: #28a745;
     width: 0%;
     transition: width 0.3s ease;
 }
@@ -200,7 +262,7 @@ button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
 .supported-types {
     margin-top: 25px;
     padding: 15px;
-    background-color: #f9f9f9; /* Light background to differentiate */
+    background-color: #f9f9f9;
     border-radius: 5px;
     border: 1px solid #eee;
 }
@@ -210,19 +272,61 @@ button:hover:not(:disabled), .upload-btn:hover:not(:disabled) {
     margin-bottom: 10px;
     font-size: 1.1em;
     color: #333;
-    text-align: left; /* Override centered headings from .container h1, .container h2 if needed */
+    text-align: left;
 }
 
 .type-list {
     display: flex;
-    flex-wrap: wrap; /* Allow tags to wrap to next line */
-    gap: 8px;       /* Space between tags */
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .type-tag {
-    background-color: #e9ecef; /* Light grey for tags */
-    color: #495057;            /* Darker text for tags */
+    background-color: #e9ecef;
+    color: #495057;
     padding: 5px 10px;
     border-radius: 4px;
     font-size: 0.9em;
+}
+
+.file-entry {
+    padding: 10px;
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #fefefe;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.file-entry img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 10px;
+    border-radius: 4px;
+}
+
+.tag {
+    display: inline-block;
+    background-color: #e0f3ff;
+    color: #007bff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    margin-right: 5px;
+    margin-bottom: 4px;
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+    justify-content: space-around;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.button-row .upload-btn {
+    width: auto !important;
+    flex: 1;
+    margin-top: 0;
 }

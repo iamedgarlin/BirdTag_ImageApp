@@ -2,33 +2,30 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Query File</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Query Files</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="auth.js" defer></script>
 </head>
 
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <a href="upload.html" class="nav-logo">BirdTaging</a>
-            <ul class="nav-menu">
-                <li class="nav-item">
-                    <a href="upload.html" class="nav-link">Upload Files</a>
-                </li>
-                <li class="nav-item">
-                    <a href="query.html" class="nav-link">Query Files</a>
-                </li>
-                <li class="nav-item">
-                    <a href="tagging.html" class="nav-link">Manage Tags</a>
-                </li>
-                <li class="nav-item">
-                    <a href="subscribe.html" class="nav-link">Notification</a>
-                </li>
-            </ul>
-        </div>
-    </nav>
+    <!-- Navbar & Greeting -->
+    <div id="navbar"></div>
+    <div id="user-info"></div>
 
+    <!-- Page Content -->
+    <div class="container">
+        <h1>Query Files</h1>
+        <p>This page will allow users to query uploaded files. (Feature under development)</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            AuthUtils.renderNavbar();
+            AuthUtils.requireAuth(); // Will show greeting or display login error
+        });
+    </script>
 </body>
 
 </html>

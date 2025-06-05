@@ -2,33 +2,298 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Manage Tags</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css" />
+    <script src="auth.js" defer></script>
 </head>
 
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <a href="upload.html" class="nav-logo">BirdTaging</a>
-            <ul class="nav-menu">
-                <li class="nav-item">
-                    <a href="upload.html" class="nav-link">Upload Files</a>
-                </li>
-                <li class="nav-item">
-                    <a href="query.html" class="nav-link">Query Files</a>
-                </li>
-                <li class="nav-item">
-                    <a href="tagging.html" class="nav-link">Manage Tags</a>
-                </li>
-                <li class="nav-item">
-                    <a href="subscribe.html" class="nav-link">Notification</a>
-                </li>
-            </ul>
-        </div>
-    </nav>
+    <!-- Navigation bar + greeting -->
+    <div id="navbar"></div>
+    <div id="user-info"></div>
 
+    <div class="container">
+        <h1>Manage Tags</h1>
+        <p>This page allows you to view and manage tags for your uploaded files.</p>
+
+        <!-- Loading indicator -->
+        <div id="loading" style="text-align: center; margin: 20px 0;">
+            <p>Loading files...</p>
+        </div>
+
+        <!-- Error message container -->
+        <div id="error-message" class="result error" style="display: none;"></div>
+
+        <!-- File list container -->
+        <div id="file-list"></div>
+
+        <!-- Empty state -->
+        <div id="empty-state" style="text-align: center; margin: 20px 0; display: none;">
+            <p>No files found. <a href="upload.html">Upload your first file</a></p>
+        </div>
+    </div>
+
+    <script>
+        let currentFiles = []; // Store current files for reference
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            requireAuth();
+
+            // Load files from database
+            await loadFilesFromDatabase();
+        });
+
+        // Function to fetch files from backend database
+        async function loadFilesFromDatabase() {
+            const loadingEl = document.getElementById("loading");
+            const errorEl = document.getElementById("error-message");
+            const fileListEl = document.getElementById("file-list");
+            const emptyStateEl = document.getElementById("empty-state");
+
+            try {
+                // Show loading state
+                loadingEl.style.display = "block";
+                errorEl.style.display = "none";
+                fileListEl.innerHTML = "";
+                emptyStateEl.style.display = "none";
+
+                // 🔌 API调用点1: 获取用户信息
+                const userEmail = getCurrentUserEmail();
+
+                // 🔌 API调用点2: 获取用户文件列表
+                // API路径: GET /api/files
+                // 需要传递Authorization header
+                const response = await fetch('/api/files', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // 预期返回格式: 
+                // [
+                //   {
+                //     id: "file-uuid",
+                //     filename: "example.jpg", 
+                //     url: "https://...",
+                //     uploadDate: "2024-01-01T00:00:00Z",
+                //     tags: ["tag1", "tag2"]
+                //   }
+                // ]
+                const files = await response.json();
+                currentFiles = files;
+
+                // Hide loading
+                loadingEl.style.display = "none";
+
+                if (files.length === 0) {
+                    emptyStateEl.style.display = "block";
+                } else {
+                    renderFileList(files);
+                }
+
+            } catch (error) {
+                console.error('Error loading files:', error);
+                loadingEl.style.display = "none";
+                errorEl.textContent = `Error loading files: ${error.message}`;
+                errorEl.style.display = "block";
+            }
+        }
+
+        function renderFileList(files) {
+            const container = document.getElementById("file-list");
+            container.innerHTML = "";
+
+            files.forEach(file => {
+                const tagList = file.tags && file.tags.length > 0
+                    ? file.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(" ")
+                    : '<span style="color: #999; font-style: italic;">No tags</span>';
+
+                const div = document.createElement("div");
+                div.className = "file-entry";
+                div.setAttribute('data-file-id', file.id);
+
+                div.innerHTML = `
+                    <img src="${escapeHtml(file.url)}" alt="File" width="200" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZGRkIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlIG5vdCBmb3VuZDwvdGV4dD48L3N2Zz4='" />
+                    <p><strong>File:</strong> ${escapeHtml(file.filename || 'Unknown')}</p>
+                    <p><strong>Uploaded:</strong> ${formatDate(file.uploadDate)}</p>
+                    <p><strong>Tags:</strong> ${tagList}</p>
+                    <div class="button-row">
+                        <button class="upload-btn" onclick="addTag('${file.id}')">Add Tag</button>
+                        <button class="upload-btn" onclick="editTags('${file.id}')">Edit Tags</button>
+                        <button class="upload-btn" onclick="deleteFile('${file.id}', '${escapeHtml(file.filename || 'this file')}')">Delete</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Add tag to a file
+        async function addTag(fileId) {
+            const newTag = prompt("Enter a new tag:");
+            if (!newTag || !newTag.trim()) return;
+
+            const trimmedTag = newTag.trim();
+
+            try {
+                // 🔌 API调用点3: 添加标签
+                // API路径: POST /api/files/{fileId}/tags
+                // 需要传递: { tag: "标签名" }
+                const response = await fetch(`/api/files/${fileId}/tags`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    },
+                    body: JSON.stringify({ tag: trimmedTag })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Refresh the file list
+                await loadFilesFromDatabase();
+                showMessage(`Tag "${trimmedTag}" added successfully!`, 'success');
+
+            } catch (error) {
+                console.error('Error adding tag:', error);
+                showMessage(`Error adding tag: ${error.message}`, 'error');
+            }
+        }
+
+        // Edit tags for a file
+        async function editTags(fileId) {
+            const file = currentFiles.find(f => f.id === fileId);
+            if (!file) return;
+
+            const currentTagsStr = file.tags ? file.tags.join(", ") : "";
+            const updated = prompt("Edit tags (comma-separated):", currentTagsStr);
+
+            if (updated === null) return; // User cancelled
+
+            const newTags = updated.split(",")
+                .map(t => t.trim())
+                .filter(t => t.length > 0);
+
+            try {
+                // 🔌 API调用点4: 更新标签
+                // API路径: PUT /api/files/{fileId}/tags
+                // 需要传递: { tags: ["tag1", "tag2"] }
+                const response = await fetch(`/api/files/${fileId}/tags`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    },
+                    body: JSON.stringify({ tags: newTags })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Refresh the file list
+                await loadFilesFromDatabase();
+                showMessage('Tags updated successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error updating tags:', error);
+                showMessage(`Error updating tags: ${error.message}`, 'error');
+            }
+        }
+
+        // Delete a file
+        async function deleteFile(fileId, filename) {
+            if (!confirm(`Are you sure you want to delete "${filename}"? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                // 🔌 API调用点5: 删除文件
+                // API路径: DELETE /api/files/{fileId}
+                const response = await fetch(`/api/files/${fileId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Refresh the file list
+                await loadFilesFromDatabase();
+                showMessage(`File "${filename}" deleted successfully!`, 'success');
+
+            } catch (error) {
+                console.error('Error deleting file:', error);
+                showMessage(`Error deleting file: ${error.message}`, 'error');
+            }
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function (m) { return map[m]; });
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+            } catch (error) {
+                return 'Unknown';
+            }
+        }
+
+        function showMessage(message, type) {
+            // Remove existing messages
+            const existingMessages = document.querySelectorAll('.temp-message');
+            existingMessages.forEach(msg => msg.remove());
+
+            // Create new message
+            const messageEl = document.createElement('div');
+            messageEl.className = `result ${type} temp-message`;
+            messageEl.textContent = message;
+            messageEl.style.margin = '10px 0';
+
+            // Insert after the title
+            const container = document.querySelector('.container');
+            const title = container.querySelector('h1');
+            title.insertAdjacentElement('afterend', messageEl);
+
+            // Remove message after 5 seconds
+            setTimeout(() => {
+                messageEl.remove();
+            }, 5000);
+        }
+
+
+        function getCurrentUserEmail() {
+            throw new Error("getCurrentUserEmail() not implemented in auth.js");
+        }
+
+        function getAuthToken() {
+            throw new Error("getAuthToken() not implemented in auth.js");
+        }
+    </script>
 </body>
 
 </html>
