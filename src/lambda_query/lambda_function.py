@@ -33,7 +33,7 @@ def lambda_handler(event, context):
             }
             matching_items.append(result)
     
-    # Return the JSON response
+    # 返回 JSON 响应
     return {
         'statusCode': 200,
         'headers': {'Content-Type': 'application/json'},
