@@ -10,22 +10,193 @@
 </head>
 
 <body>
-    <!-- Navbar & Greeting -->
     <div id="navbar"></div>
     <div id="user-info"></div>
 
-    <!-- Page Content -->
     <div class="container">
-        <h1>Query Files</h1>
-        <p>This page will allow users to query uploaded files. (Feature under development)</p>
+        <h1>Birdtag File Manager</h1>
+
+        <!-- Upload area (保留) -->
+        <div class="file-input-wrapper" id="uploadArea">
+            <p>Drag & drop your file here or click to browse</p>
+            <input type="file" id="fileInput" class="file-input"
+                accept=".jpg,.jpeg,.png,.gif,.mp3,.wav,.ogg,.mp4,.webm,.mov" />
+        </div>
+
+        <button class="upload-btn" id="uploadBtn" disabled>Upload File</button>
+
+        <div class="result" id="result" style="display: none;"></div>
+
+        <!-- 分割线 -->
+        <hr/>
+
+        <!-- Query by Tags -->
+        <h2>Query Files by Tags</h2>
+        <input type="text" id="tagsInput" placeholder='e.g. crow 2' /><br/>
+        <button onclick="queryFilesByTags()">Query by Tags</button>
+
+
+        <!-- Query by Bird Name -->
+        <h2>Query Files by Bird Name</h2>
+        <input type="text" id="birdNameInput" placeholder="Enter bird name"><br/>
+        <button onclick="queryFilesByBirdName()">Query by Bird Name</button>
+
+        <!-- Get Full URL -->
+        <h2>Get Full URL from Thumbnail</h2>
+        <input type="text" id="thumbnailUrlInput" placeholder="Enter thumbnail URL"><br/>
+        <button onclick="getFullUrl()">Get Full URL</button>
+
+        <!-- Results -->
+        <h2>Results</h2>
+        <div id="queryResults"></div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            AuthUtils.renderNavbar();
-            AuthUtils.requireAuth(); // Will show greeting or display login error
-        });
+        const API_BASE = 'https://xhqwvd8qg6.execute-api.us-east-1.amazonaws.com/dev'; // 替换成你的API网关域名
+
+        // 1️⃣ 查询文件（按标签和数量）
+        async function queryFilesByTags() {
+            const input = document.getElementById('tagsInput').value.trim();
+            const parts = input.split(/\s+/);  // 按空格拆分
+            if (parts.length !== 2) {
+                alert("Please enter tag name and count, e.g. crow 2");
+                return;
+            }
+            const tagName = parts[0];
+            const tagCount = parseInt(parts[1]);
+            if (isNaN(tagCount)) {
+                alert("Count must be a number");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/search?bird=${encodeURIComponent(tagName)}&count=${tagCount}`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                renderResults(data.results);
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            }
+        }
+
+
+        // 2️⃣ 查询文件（按鸟名）
+        async function queryFilesByBirdName() {
+            const birdName = document.getElementById('birdNameInput').value;
+            if (!birdName) {
+                alert("Please enter a bird name.");
+                return;
+            }
+            try {
+                const response = await fetch(`${API_BASE}/search-by-name?bird=${encodeURIComponent(birdName)}`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                renderResults(data.results);
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            }
+        }
+
+        // 3️⃣ 获取原图URL
+        async function getFullUrl() {
+            const thumbnailUrl = document.getElementById('thumbnailUrlInput').value;
+            if (!thumbnailUrl) {
+                alert("Please enter a thumbnail URL.");
+                return;
+            }
+            try {
+                const response = await fetch(`${API_BASE}/get-full-url`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ thumbnail_url: thumbnailUrl })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                alert(`Full URL: ${data.full_url}`);
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            }
+        }
+
+        // 渲染查询结果
+        function renderResults(results) {
+            const container = document.getElementById('queryResults');
+            container.innerHTML = ''; // 清空旧结果
+            if (!results || results.length === 0) {
+                container.textContent = 'No results found.';
+                return;
+            }
+            results.forEach(item => {
+                const thumbnail = item.thumbnail_url || 'None';
+                const fullUrl = item.full_url || 'None';
+                const fileType = item.file_type || 'None';
+                
+                const div = document.createElement('div');
+                div.className = 'result-item';
+
+                // 如果不是 "None"，就渲染成链接；否则渲染成普通文本
+                const thumbnailHtml = thumbnail !== 'None'
+                    ? `<a href="${thumbnail}" target="_blank">${thumbnail}</a>`
+                    : thumbnail;
+                const fullUrlHtml = fullUrl !== 'None'
+                    ? `<a href="${fullUrl}" target="_blank">${fullUrl}</a>`
+                    : fullUrl;
+
+                div.innerHTML = `
+                    <strong>Thumbnail:</strong> ${thumbnailHtml}<br/>
+                    <strong>Full URL:</strong> ${fullUrlHtml}<br/>
+                    <strong>Type:</strong> ${fileType}
+                `;
+                container.appendChild(div);
+            });
+        }
+
     </script>
 </body>
+
+<style>
+    /* 容器设置最大宽度，居中 */
+.container {
+    max-width: 600px;    /* 按照按钮的宽度对齐 */
+    margin: 0 auto;      /* 居中 */
+}
+
+/* 输入框（包括 textarea）样式 */
+input[type="text"], textarea {
+    width: 100%;         /* 充满容器 */
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+}
+
+/* 按钮样式 */
+button, .upload-btn {
+    width: 100%;         /* 充满容器 */
+    padding: 10px;
+    font-size: 16px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+/* 统一禁用按钮样式 */
+button:disabled, .upload-btn:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+</style>
 
 </html>

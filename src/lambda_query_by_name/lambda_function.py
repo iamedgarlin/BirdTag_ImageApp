@@ -1,38 +1,50 @@
 import json
 import boto3
 
-# Initialize the DynamoDB resource
 dynamodb = boto3.resource('dynamodb')
-table = dynamodb.Table('BirdMediaFiles')  
+table = dynamodb.Table('BirdMediaFiles')
 
 def lambda_handler(event, context):
     print("Event:", event)
-    
-    # Parse GET parameters
+
     params = event.get('queryStringParameters', {})
-    bird_name = params.get('bird', '').lower()
-    
-    print(f"Querying for bird: {bird_name}")
-    
-    # Scan DynamoDB
-    response = table.scan()
-    items = response['Items']
-    
-    # Filter the records containing the label of this bird
+    bird_name = params.get('bird', '')
+
+    if not bird_name:
+        return {
+            'statusCode': 400,
+            'headers': {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+                'Access-Control-Allow-Methods': 'GET,OPTIONS'
+            },
+            'body': json.dumps({'error': 'Missing bird name'})
+        }
+
+    # DynamoDB query
+    partition_key = f'TAG#{bird_name}'
+    response = table.query(
+        KeyConditionExpression=boto3.dynamodb.conditions.Key('PK').eq(partition_key)
+    )
+
+    items = response.get('Items', [])
     matching_items = []
+
     for item in items:
-        tags = item.get('tags', {})
-        if bird_name in tags:
-            result = {
-                'thumbnail_url': item.get('thumbnail_url'),
-                'full_url': item.get('full_url'),
-                'file_type': item.get('file_type')
-            }
-            matching_items.append(result)
-    
-    # Return Result
+        result = {
+            'full_url': item.get('SK', ''),
+            'file_type': 'image'  
+        }
+        matching_items.append(result)
+
     return {
         'statusCode': 200,
-        'headers': {'Content-Type': 'application/json'},
+        'headers': {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+            'Access-Control-Allow-Methods': 'GET,OPTIONS'
+        },
         'body': json.dumps({'results': matching_items})
     }
