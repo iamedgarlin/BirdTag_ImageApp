@@ -63,13 +63,14 @@
         }
 
         async function fetchAllFiles() {
-            // ... (此函数无需修改) ...
             const loadingDiv = document.getElementById('loading-message');
             const errorDiv = document.getElementById('error-message');
             const fileContainer = document.getElementById('file-list-container');
+            
             loadingDiv.style.display = 'block';
             errorDiv.style.display = 'none';
             fileContainer.innerHTML = '';
+
             try {
                 const token = getAuthToken();
                 if (!token) { showError('Authentication error: User is not signed in.'); return; }
@@ -94,10 +95,30 @@
 
             const s3FullUrl = file.PK.replace('FILE#', '');
             const fileName = s3FullUrl.split('/').pop();
-            const imageUrl = file.FileType === 'image' && file.S3ThumbnailUrl ? convertS3UriToHttpsUrl(file.S3ThumbnailUrl) : '';
-            const mediaElement = imageUrl ? `<img src="${imageUrl}" alt="${fileName}">` : `<p><strong>File:</strong> ${fileName}</p>`;
             
-            // **修改 #2: 新增一个div用于显示完整的URL**
+            // --- Final Enhancement Start ---
+            let mediaElement = '';
+            const fileUrl = convertS3UriToHttpsUrl(s3FullUrl); // Get HTTPS URL for the main file
+
+            if (file.FileType === 'image') {
+                const imageUrl = file.S3ThumbnailUrl ? convertS3UriToHttpsUrl(file.S3ThumbnailUrl) : '';
+                // For images, show the thumbnail and the filename below it.
+                mediaElement = (imageUrl ? `<img src="${imageUrl}" alt="${fileName}">` : '') +
+                               `<p><strong>File:</strong> ${fileName}</p>`;
+            } else if (file.FileType === 'video') {
+                // For videos, create an embedded video player.
+                mediaElement = `<video width="100%" controls src="${fileUrl}"></video>` +
+                               `<p><strong>File:</strong> ${fileName}</p>`;
+            } else if (file.FileType === 'audio') {
+                // For audio, create an embedded audio player.
+                mediaElement = `<audio controls style="width: 100%;" src="${fileUrl}"></audio>` +
+                               `<p><strong>File:</strong> ${fileName}</p>`;
+            } else {
+                // Fallback for any other file type.
+                mediaElement = `<p><strong>File:</strong> ${fileName}</p>`;
+            }
+            // --- Final Enhancement End ---
+
             const urlDisplayHTML = `
                 <div class="file-url-display">
                     <p>URL:</p>
@@ -132,11 +153,11 @@
 
             fileEntry.innerHTML = `
                 ${mediaElement}
-                ${urlDisplayHTML} 
+                ${urlDisplayHTML}
                 ${tagsHTML}
                 <div class="button-row">
                     <button class="upload-btn manage-tags-btn" data-fileurl="${s3FullUrl}">Manage Tags</button>
-                    </div>
+                </div>
                 ${editFormHTML}
             `;
             container.appendChild(fileEntry);
@@ -148,8 +169,6 @@
             const count = form.querySelector('.tag-count-input').value;
             if (!birdName || !count || count < 1) { alert('Please select a bird and enter a valid count.'); return; }
             const tagToAdd = `${birdName},${count}`;
-
-            // **修改 #1: 添加成功后的提示**
             const success = await updateTagsApi([fileUrl], [tagToAdd], 1, { birdName, count });
             if (success) {
                 alert(`Successfully added tag: ${birdName}`);
@@ -162,8 +181,6 @@
             const tagText = tagSpan.innerText;
             const currentCount = tagText.split(':')[1].trim().replace('×','');
             const tagToRemove = `${tagName},${currentCount}`;
-
-            // **修改 #1: 添加成功后的提示**
             const success = await updateTagsApi([fileUrl], [tagToRemove], 0, { tagName });
             if (success) {
                 alert(`Successfully removed tag: ${tagName}`);
@@ -182,17 +199,16 @@
                 });
                 const responseData = await response.json();
                 if (!response.ok) { throw new Error(responseData.message || 'An unknown error occurred.'); }
-
                 if (operation === 1) {
                     updateTagInPlace(urls[0], context.birdName, context.count, 'add');
                 } else {
                     updateTagInPlace(urls[0], context.tagName, 0, 'remove');
                 }
-                return true; // **修改 #1: 返回true表示成功**
+                return true;
             } catch (err) {
                 alert(`Error updating tags: ${err.message}`);
                 console.error(err);
-                return false; // **修改 #1: 返回false表示失败**
+                return false;
             }
         }
         
