@@ -23,7 +23,7 @@
         const GET_ALL_FILES_API_URL = 'https://2g2f1e4c17.execute-api.us-east-1.amazonaws.com/prod/files';
         const MANUAL_TAGGING_API_URL = 'https://vmhz14aj0k.execute-api.us-east-1.amazonaws.com/default/files/tags';
         const SUPPORTED_BIRDS = ['Crow', 'Kingfisher', 'Myna', 'Owl', 'Peacock', 'Pigeon', 'Sparrow'];
-        const AWS_REGION = 'us-east-1'; // Define the S3 region
+        const AWS_REGION = 'us-east-1';
 
         window.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
@@ -31,36 +31,31 @@
             }, 100);
         });
 
-        // Use event delegation for dynamically created buttons
         document.getElementById('file-list-container').addEventListener('click', function(event) {
             const target = event.target;
             const fileUrl = target.dataset.fileurl;
 
             if (target.classList.contains('remove-tag-btn')) {
                 const tagName = target.dataset.tagname;
-                handleRemoveTag(target, fileUrl, tagName); // Pass the event target element
+                handleRemoveTag(target, fileUrl, tagName);
             }
             
             if (target.classList.contains('manage-tags-btn')) {
                 const card = target.closest('.file-entry');
                 const form = card.querySelector('.tag-edit-form');
                 if (card && form) {
-                    // Toggle "edit-mode" class to control visibility of remove buttons
                     card.classList.toggle('edit-mode');
                     form.style.display = card.classList.contains('edit-mode') ? 'block' : 'none';
                 }
             }
             
             if (target.classList.contains('add-tag-btn-inline')) {
-                handleAddNewTag(target, fileUrl); // Pass the event target element
+                handleAddNewTag(target, fileUrl);
             }
         });
 
-        // Helper function to convert S3 URI to a browser-accessible HTTPS URL
         function convertS3UriToHttpsUrl(s3Uri) {
-            if (!s3Uri || !s3Uri.startsWith('s3://')) {
-                return '';
-            }
+            if (!s3Uri || !s3Uri.startsWith('s3://')) { return ''; }
             const parts = s3Uri.replace('s3://', '').split('/');
             const bucket = parts.shift();
             const key = parts.join('/');
@@ -68,14 +63,13 @@
         }
 
         async function fetchAllFiles() {
+            // ... (此函数无需修改) ...
             const loadingDiv = document.getElementById('loading-message');
             const errorDiv = document.getElementById('error-message');
             const fileContainer = document.getElementById('file-list-container');
-            
             loadingDiv.style.display = 'block';
             errorDiv.style.display = 'none';
             fileContainer.innerHTML = '';
-
             try {
                 const token = getAuthToken();
                 if (!token) { showError('Authentication error: User is not signed in.'); return; }
@@ -102,6 +96,14 @@
             const fileName = s3FullUrl.split('/').pop();
             const imageUrl = file.FileType === 'image' && file.S3ThumbnailUrl ? convertS3UriToHttpsUrl(file.S3ThumbnailUrl) : '';
             const mediaElement = imageUrl ? `<img src="${imageUrl}" alt="${fileName}">` : `<p><strong>File:</strong> ${fileName}</p>`;
+            
+            // **修改 #2: 新增一个div用于显示完整的URL**
+            const urlDisplayHTML = `
+                <div class="file-url-display">
+                    <p>URL:</p>
+                    <code>${s3FullUrl}</code>
+                </div>
+            `;
 
             const tags = file.DetectedTags || {};
             const tagsHTML = `
@@ -130,11 +132,11 @@
 
             fileEntry.innerHTML = `
                 ${mediaElement}
+                ${urlDisplayHTML} 
                 ${tagsHTML}
                 <div class="button-row">
                     <button class="upload-btn manage-tags-btn" data-fileurl="${s3FullUrl}">Manage Tags</button>
-                    <button class="upload-btn delete-btn" disabled>Delete</button>
-                </div>
+                    </div>
                 ${editFormHTML}
             `;
             container.appendChild(fileEntry);
@@ -146,79 +148,74 @@
             const count = form.querySelector('.tag-count-input').value;
             if (!birdName || !count || count < 1) { alert('Please select a bird and enter a valid count.'); return; }
             const tagToAdd = `${birdName},${count}`;
-            await updateTagsApi([fileUrl], [tagToAdd], 1, { birdName, count });
+
+            // **修改 #1: 添加成功后的提示**
+            const success = await updateTagsApi([fileUrl], [tagToAdd], 1, { birdName, count });
+            if (success) {
+                alert(`Successfully added tag: ${birdName}`);
+            }
         }
         
         async function handleRemoveTag(removeButton, fileUrl, tagName) {
-             if (!confirm(`Are you sure you want to remove the "${tagName}" tag?`)) { return; }
+            if (!confirm(`Are you sure you want to remove the "${tagName}" tag?`)) { return; }
             const tagSpan = removeButton.closest('.tag');
             const tagText = tagSpan.innerText;
             const currentCount = tagText.split(':')[1].trim().replace('×','');
             const tagToRemove = `${tagName},${currentCount}`;
-            await updateTagsApi([fileUrl], [tagToRemove], 0, { tagName });
+
+            // **修改 #1: 添加成功后的提示**
+            const success = await updateTagsApi([fileUrl], [tagToRemove], 0, { tagName });
+            if (success) {
+                alert(`Successfully removed tag: ${tagName}`);
+            }
         }
 
-        // Core modification: This function no longer reloads the page, but modifies the DOM directly.
         async function updateTagsApi(urls, tags, operation, context) {
             const token = getAuthToken();
-            if (!token) { alert('Authentication error. Please login again.'); return; }
+            if (!token) { alert('Authentication error. Please login again.'); return false; }
             const payload = { url: urls, tags, operation };
-
             try {
                 const response = await fetch(MANUAL_TAGGING_API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': token },
                     body: JSON.stringify(payload)
                 });
-                
                 const responseData = await response.json();
                 if (!response.ok) { throw new Error(responseData.message || 'An unknown error occurred.'); }
 
-                // Instead of calling fetchAllFiles(), update the UI directly based on the operation.
-                if (operation === 1) { // Add operation
+                if (operation === 1) {
                     updateTagInPlace(urls[0], context.birdName, context.count, 'add');
-                } else { // Remove operation
+                } else {
                     updateTagInPlace(urls[0], context.tagName, 0, 'remove');
                 }
-
+                return true; // **修改 #1: 返回true表示成功**
             } catch (err) {
                 alert(`Error updating tags: ${err.message}`);
                 console.error(err);
+                return false; // **修改 #1: 返回false表示失败**
             }
         }
-
-        // New helper function to update tags "in-place" directly on the UI.
+        
         function updateTagInPlace(fileUrl, tagName, tagCount, mode) {
             const tagContainer = document.querySelector(`.tag-container[data-fileurl="${fileUrl}"]`);
             if (!tagContainer) return;
-
-            // Remove the "No tags assigned" message if it exists.
             const noTagsMessage = tagContainer.querySelector('.no-tags-message');
             if (noTagsMessage) noTagsMessage.remove();
-
             let existingTag = tagContainer.querySelector(`.tag[data-tagname="${tagName}"]`);
-
             if (mode === 'remove') {
-                if (existingTag) {
-                    existingTag.remove(); // Directly remove the element.
-                }
+                if (existingTag) { existingTag.remove(); }
             } else if (mode === 'add') {
-                if (existingTag) { // If the tag already exists, just update the count.
-                     existingTag.innerHTML = `
-                        ${tagName}: ${tagCount}
-                        <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
-                } else { // If it's a new tag, create and append a new span.
+                const newTagHTML = `${tagName}: ${tagCount} <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
+                if (existingTag) {
+                     existingTag.innerHTML = newTagHTML;
+                } else {
                     const newTag = document.createElement('span');
                     newTag.className = 'tag';
                     newTag.dataset.tagname = tagName;
-                    newTag.innerHTML = `
-                        ${tagName}: ${tagCount}
-                        <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
+                    newTag.innerHTML = newTagHTML;
                     tagContainer.appendChild(newTag);
                 }
             }
-            
-            // If the container has no tags left, show the "No tags" message.
             if (tagContainer.querySelectorAll('.tag').length === 0) {
                 tagContainer.innerHTML = '<p class="no-tags-message">No tags assigned.</p>';
             }
