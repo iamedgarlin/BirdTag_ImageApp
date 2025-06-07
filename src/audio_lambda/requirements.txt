@@ -1,10 +1,9 @@
-librosa>=0.10.0
-numpy<2
-soundfile>=0.10.3.post1
-scipy>=1.10.0
-resampy>=0.4.2
-tensorflow==2.15.1
+# BirdNET
+librosa==0.11.0
+resampy==0.4.3
+tensorflow-cpu==2.15.1
 scikit-learn==1.6.1
-tqdm>=4.64.0
+tqdm>=4.67.1
+soundfile==0.13.1
+# AWS SDK
 boto3>=1.26.0
-
