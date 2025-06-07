@@ -50,7 +50,7 @@ function renderNavbar() {
                 <ul class="nav-menu">
                     <li class="nav-item"><a href="upload.html" class="nav-link">Upload</a></li>
                     <li class="nav-item"><a href="query.html" class="nav-link">Query</a></li>
-                    <li class="nav-item"><a href="tagging.html" class="nav-link">Manage Tags</a></li>
+                    <li class="nav-item"><a href="tagging.html" class="nav-link">Management</a></li>
                     <li class="nav-item"><a href="subscribe.html" class="nav-link">Notification</a></li>
                 </ul>
             </div>

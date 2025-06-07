@@ -330,3 +330,87 @@ button:not(#logoutBtn):not(.logout-btn):hover:not(:disabled),
     flex: 1;
     margin-top: 0;
 }
+
+/* === Inline Tag Editor Styles === */
+.tag-edit-form {
+    display: none; /* Initially hidden */
+    padding: 15px;
+    margin-top: 15px;
+    background-color: #f8f9fa;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+}
+
+.tag-edit-form .form-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.tag-edit-form label {
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-right: 5px;
+}
+
+.tag-edit-form select,
+.tag-edit-form input[type="number"] {
+    padding: 8px;
+    border-radius: 4px;
+    border: 1px solid #ced4da;
+    font-size: 1em;
+}
+
+.tag-edit-form select {
+    flex: 2; /* Bird name takes more space */
+}
+
+.tag-edit-form input[type="number"] {
+    width: 70px; /* Smaller width for count */
+    flex: 1;
+}
+
+.tag-edit-form .add-tag-btn-inline {
+    background-color: #28a745;
+    padding: 8px 12px;
+    font-size: 0.9em;
+    width: auto;
+    margin-top: 0;
+}
+
+/* === Remove Tag Button (the 'x') === */
+.tag .remove-tag-btn {
+    display: inline-block;
+    margin-left: 6px;
+    font-weight: bold;
+    font-size: 1.1em;
+    color: #ff5252;
+    cursor: pointer;
+    padding: 0 4px;
+    border-radius: 50%;
+    line-height: 1;
+    transition: background-color 0.2s ease;
+}
+
+.tag .remove-tag-btn:hover {
+    background-color: rgba(255, 82, 82, 0.2);
+}
+
+/* === Tag 'x' button visibility: hide by default, show in edit mode only === */
+.file-entry .tag-container .remove-tag-btn {
+    display: none;
+}
+
+.file-entry.edit-mode .tag-container .remove-tag-btn {
+    display: inline-block;
+}
+
+/* === Center the thumbnail image === */
+.file-entry img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 10px auto;
+    border-radius: 4px;
+}

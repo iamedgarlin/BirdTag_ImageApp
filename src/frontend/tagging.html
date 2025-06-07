@@ -1,299 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Manage Tags</title>
+    <title>File and Tag Manager</title>
     <link rel="stylesheet" href="style.css" />
     <script src="auth.js" defer></script>
 </head>
-
 <body>
-    <!-- Navigation bar + greeting -->
     <div id="navbar"></div>
     <div id="user-info"></div>
 
     <div class="container">
-        <h1>Manage Tags</h1>
-        <p>This page allows you to view and manage tags for your uploaded files.</p>
-
-        <!-- Loading indicator -->
-        <div id="loading" style="text-align: center; margin: 20px 0;">
-            <p>Loading files...</p>
-        </div>
-
-        <!-- Error message container -->
+        <h2>File and Tag Manager</h2>
+        <p>View all uploaded files and manage their tags.</p>
+        <div id="file-list-container"></div>
+        <div id="loading-message" style="text-align: center; padding: 20px;">Loading files...</div>
         <div id="error-message" class="result error" style="display: none;"></div>
-
-        <!-- File list container -->
-        <div id="file-list"></div>
-
-        <!-- Empty state -->
-        <div id="empty-state" style="text-align: center; margin: 20px 0; display: none;">
-            <p>No files found. <a href="upload.html">Upload your first file</a></p>
-        </div>
     </div>
 
     <script>
-        let currentFiles = []; // Store current files for reference
+        const GET_ALL_FILES_API_URL = 'https://2g2f1e4c17.execute-api.us-east-1.amazonaws.com/prod/files';
+        const MANUAL_TAGGING_API_URL = 'https://vmhz14aj0k.execute-api.us-east-1.amazonaws.com/default/files/tags';
+        const SUPPORTED_BIRDS = ['Crow', 'Kingfisher', 'Myna', 'Owl', 'Peacock', 'Pigeon', 'Sparrow'];
+        const AWS_REGION = 'us-east-1'; // Define the S3 region
 
-        document.addEventListener("DOMContentLoaded", async () => {
-            requireAuth();
-
-            // Load files from database
-            await loadFilesFromDatabase();
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                if (!document.querySelector('.login-error')) { fetchAllFiles(); }
+            }, 100);
         });
 
-        // Function to fetch files from backend database
-        async function loadFilesFromDatabase() {
-            const loadingEl = document.getElementById("loading");
-            const errorEl = document.getElementById("error-message");
-            const fileListEl = document.getElementById("file-list");
-            const emptyStateEl = document.getElementById("empty-state");
+        // Use event delegation for dynamically created buttons
+        document.getElementById('file-list-container').addEventListener('click', function(event) {
+            const target = event.target;
+            const fileUrl = target.dataset.fileurl;
+
+            if (target.classList.contains('remove-tag-btn')) {
+                const tagName = target.dataset.tagname;
+                handleRemoveTag(target, fileUrl, tagName); // Pass the event target element
+            }
+            
+            if (target.classList.contains('manage-tags-btn')) {
+                const card = target.closest('.file-entry');
+                const form = card.querySelector('.tag-edit-form');
+                if (card && form) {
+                    // Toggle "edit-mode" class to control visibility of remove buttons
+                    card.classList.toggle('edit-mode');
+                    form.style.display = card.classList.contains('edit-mode') ? 'block' : 'none';
+                }
+            }
+            
+            if (target.classList.contains('add-tag-btn-inline')) {
+                handleAddNewTag(target, fileUrl); // Pass the event target element
+            }
+        });
+
+        // Helper function to convert S3 URI to a browser-accessible HTTPS URL
+        function convertS3UriToHttpsUrl(s3Uri) {
+            if (!s3Uri || !s3Uri.startsWith('s3://')) {
+                return '';
+            }
+            const parts = s3Uri.replace('s3://', '').split('/');
+            const bucket = parts.shift();
+            const key = parts.join('/');
+            return `https://${bucket}.s3.${AWS_REGION}.amazonaws.com/${key}`;
+        }
+
+        async function fetchAllFiles() {
+            const loadingDiv = document.getElementById('loading-message');
+            const errorDiv = document.getElementById('error-message');
+            const fileContainer = document.getElementById('file-list-container');
+            
+            loadingDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+            fileContainer.innerHTML = '';
 
             try {
-                // Show loading state
-                loadingEl.style.display = "block";
-                errorEl.style.display = "none";
-                fileListEl.innerHTML = "";
-                emptyStateEl.style.display = "none";
-
-                // 🔌 API调用点1: 获取用户信息
-                const userEmail = getCurrentUserEmail();
-
-                // 🔌 API调用点2: 获取用户文件列表
-                // API路径: GET /api/files
-                // 需要传递Authorization header
-                const response = await fetch('/api/files', {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${getAuthToken()}`
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                // 预期返回格式: 
-                // [
-                //   {
-                //     id: "file-uuid",
-                //     filename: "example.jpg", 
-                //     url: "https://...",
-                //     uploadDate: "2024-01-01T00:00:00Z",
-                //     tags: ["tag1", "tag2"]
-                //   }
-                // ]
+                const token = getAuthToken();
+                if (!token) { showError('Authentication error: User is not signed in.'); return; }
+                const response = await fetch(GET_ALL_FILES_API_URL, { method: 'GET', headers: { 'Authorization': token } });
+                if (!response.ok) { throw new Error(`Failed to fetch files: ${response.statusText}`); }
                 const files = await response.json();
-                currentFiles = files;
-
-                // Hide loading
-                loadingEl.style.display = "none";
-
                 if (files.length === 0) {
-                    emptyStateEl.style.display = "block";
+                    loadingDiv.innerText = 'No files found.';
                 } else {
-                    renderFileList(files);
+                    loadingDiv.style.display = 'none';
+                    files.forEach(createFileEntryElement);
                 }
-
-            } catch (error) {
-                console.error('Error loading files:', error);
-                loadingEl.style.display = "none";
-                errorEl.textContent = `Error loading files: ${error.message}`;
-                errorEl.style.display = "block";
+            } catch (err) {
+                showError(`Error fetching files: ${err.message}`);
             }
         }
 
-        function renderFileList(files) {
-            const container = document.getElementById("file-list");
-            container.innerHTML = "";
+        function createFileEntryElement(file) {
+            const container = document.getElementById('file-list-container');
+            const fileEntry = document.createElement('div');
+            fileEntry.className = 'file-entry';
 
-            files.forEach(file => {
-                const tagList = file.tags && file.tags.length > 0
-                    ? file.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(" ")
-                    : '<span style="color: #999; font-style: italic;">No tags</span>';
+            const s3FullUrl = file.PK.replace('FILE#', '');
+            const fileName = s3FullUrl.split('/').pop();
+            const imageUrl = file.FileType === 'image' && file.S3ThumbnailUrl ? convertS3UriToHttpsUrl(file.S3ThumbnailUrl) : '';
+            const mediaElement = imageUrl ? `<img src="${imageUrl}" alt="${fileName}">` : `<p><strong>File:</strong> ${fileName}</p>`;
 
-                const div = document.createElement("div");
-                div.className = "file-entry";
-                div.setAttribute('data-file-id', file.id);
-
-                div.innerHTML = `
-                    <img src="${escapeHtml(file.url)}" alt="File" width="200" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZGRkIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlIG5vdCBmb3VuZDwvdGV4dD48L3N2Zz4='" />
-                    <p><strong>File:</strong> ${escapeHtml(file.filename || 'Unknown')}</p>
-                    <p><strong>Uploaded:</strong> ${formatDate(file.uploadDate)}</p>
-                    <p><strong>Tags:</strong> ${tagList}</p>
-                    <div class="button-row">
-                        <button class="upload-btn" onclick="addTag('${file.id}')">Add Tag</button>
-                        <button class="upload-btn" onclick="editTags('${file.id}')">Edit Tags</button>
-                        <button class="upload-btn" onclick="deleteFile('${file.id}', '${escapeHtml(file.filename || 'this file')}')">Delete</button>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        // Add tag to a file
-        async function addTag(fileId) {
-            const newTag = prompt("Enter a new tag:");
-            if (!newTag || !newTag.trim()) return;
-
-            const trimmedTag = newTag.trim();
-
-            try {
-                // 🔌 API调用点3: 添加标签
-                // API路径: POST /api/files/{fileId}/tags
-                // 需要传递: { tag: "标签名" }
-                const response = await fetch(`/api/files/${fileId}/tags`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${getAuthToken()}`
-                    },
-                    body: JSON.stringify({ tag: trimmedTag })
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                // Refresh the file list
-                await loadFilesFromDatabase();
-                showMessage(`Tag "${trimmedTag}" added successfully!`, 'success');
-
-            } catch (error) {
-                console.error('Error adding tag:', error);
-                showMessage(`Error adding tag: ${error.message}`, 'error');
-            }
-        }
-
-        // Edit tags for a file
-        async function editTags(fileId) {
-            const file = currentFiles.find(f => f.id === fileId);
-            if (!file) return;
-
-            const currentTagsStr = file.tags ? file.tags.join(", ") : "";
-            const updated = prompt("Edit tags (comma-separated):", currentTagsStr);
-
-            if (updated === null) return; // User cancelled
-
-            const newTags = updated.split(",")
-                .map(t => t.trim())
-                .filter(t => t.length > 0);
-
-            try {
-                // 🔌 API调用点4: 更新标签
-                // API路径: PUT /api/files/{fileId}/tags
-                // 需要传递: { tags: ["tag1", "tag2"] }
-                const response = await fetch(`/api/files/${fileId}/tags`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${getAuthToken()}`
-                    },
-                    body: JSON.stringify({ tags: newTags })
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                // Refresh the file list
-                await loadFilesFromDatabase();
-                showMessage('Tags updated successfully!', 'success');
-
-            } catch (error) {
-                console.error('Error updating tags:', error);
-                showMessage(`Error updating tags: ${error.message}`, 'error');
-            }
-        }
-
-        // Delete a file
-        async function deleteFile(fileId, filename) {
-            if (!confirm(`Are you sure you want to delete "${filename}"? This action cannot be undone.`)) {
-                return;
-            }
-
-            try {
-                // 🔌 API调用点5: 删除文件
-                // API路径: DELETE /api/files/{fileId}
-                const response = await fetch(`/api/files/${fileId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Authorization': `Bearer ${getAuthToken()}`
+            const tags = file.DetectedTags || {};
+            const tagsHTML = `
+                <div class="tag-container" data-fileurl="${s3FullUrl}">
+                    ${ Object.entries(tags).length > 0 ? Object.entries(tags)
+                        .map(([tag, count]) => `
+                            <span class="tag" data-tagname="${tag}">
+                                ${tag}: ${count}
+                                <span class="remove-tag-btn" data-fileurl="${s3FullUrl}" data-tagname="${tag}" title="Remove this tag">&times;</span>
+                            </span>
+                        `).join('') : '<p class="no-tags-message">No tags assigned.</p>'
                     }
-                });
+                </div>
+            `;
 
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
+            const birdOptions = SUPPORTED_BIRDS.map(bird => `<option value="${bird}">${bird}</option>`).join('');
+            const editFormHTML = `
+                <div class="tag-edit-form" data-fileurl="${s3FullUrl}">
+                    <div class="form-row">
+                        <select class="bird-select">${birdOptions}</select>
+                        <input type="number" class="tag-count-input" value="1" min="1" placeholder="Count">
+                        <button class="upload-btn add-tag-btn-inline" data-fileurl="${s3FullUrl}">Add</button>
+                    </div>
+                </div>
+            `;
 
-                // Refresh the file list
-                await loadFilesFromDatabase();
-                showMessage(`File "${filename}" deleted successfully!`, 'success');
-
-            } catch (error) {
-                console.error('Error deleting file:', error);
-                showMessage(`Error deleting file: ${error.message}`, 'error');
-            }
+            fileEntry.innerHTML = `
+                ${mediaElement}
+                ${tagsHTML}
+                <div class="button-row">
+                    <button class="upload-btn manage-tags-btn" data-fileurl="${s3FullUrl}">Manage Tags</button>
+                    <button class="upload-btn delete-btn" disabled>Delete</button>
+                </div>
+                ${editFormHTML}
+            `;
+            container.appendChild(fileEntry);
+        }
+        
+        async function handleAddNewTag(addButton, fileUrl) {
+            const form = addButton.closest('.tag-edit-form');
+            const birdName = form.querySelector('.bird-select').value;
+            const count = form.querySelector('.tag-count-input').value;
+            if (!birdName || !count || count < 1) { alert('Please select a bird and enter a valid count.'); return; }
+            const tagToAdd = `${birdName},${count}`;
+            await updateTagsApi([fileUrl], [tagToAdd], 1, { birdName, count });
+        }
+        
+        async function handleRemoveTag(removeButton, fileUrl, tagName) {
+             if (!confirm(`Are you sure you want to remove the "${tagName}" tag?`)) { return; }
+            const tagSpan = removeButton.closest('.tag');
+            const tagText = tagSpan.innerText;
+            const currentCount = tagText.split(':')[1].trim().replace('×','');
+            const tagToRemove = `${tagName},${currentCount}`;
+            await updateTagsApi([fileUrl], [tagToRemove], 0, { tagName });
         }
 
-        // Utility functions
-        function escapeHtml(text) {
-            const map = {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            };
-            return text.replace(/[&<>"']/g, function (m) { return map[m]; });
-        }
-
-        function formatDate(dateString) {
-            if (!dateString) return 'Unknown';
+        // Core modification: This function no longer reloads the page, but modifies the DOM directly.
+        async function updateTagsApi(urls, tags, operation, context) {
+            const token = getAuthToken();
+            if (!token) { alert('Authentication error. Please login again.'); return; }
+            const payload = { url: urls, tags, operation };
 
             try {
-                const date = new Date(dateString);
-                return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
-            } catch (error) {
-                return 'Unknown';
+                const response = await fetch(MANUAL_TAGGING_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': token },
+                    body: JSON.stringify(payload)
+                });
+                
+                const responseData = await response.json();
+                if (!response.ok) { throw new Error(responseData.message || 'An unknown error occurred.'); }
+
+                // Instead of calling fetchAllFiles(), update the UI directly based on the operation.
+                if (operation === 1) { // Add operation
+                    updateTagInPlace(urls[0], context.birdName, context.count, 'add');
+                } else { // Remove operation
+                    updateTagInPlace(urls[0], context.tagName, 0, 'remove');
+                }
+
+            } catch (err) {
+                alert(`Error updating tags: ${err.message}`);
+                console.error(err);
             }
         }
 
-        function showMessage(message, type) {
-            // Remove existing messages
-            const existingMessages = document.querySelectorAll('.temp-message');
-            existingMessages.forEach(msg => msg.remove());
+        // New helper function to update tags "in-place" directly on the UI.
+        function updateTagInPlace(fileUrl, tagName, tagCount, mode) {
+            const tagContainer = document.querySelector(`.tag-container[data-fileurl="${fileUrl}"]`);
+            if (!tagContainer) return;
 
-            // Create new message
-            const messageEl = document.createElement('div');
-            messageEl.className = `result ${type} temp-message`;
-            messageEl.textContent = message;
-            messageEl.style.margin = '10px 0';
+            // Remove the "No tags assigned" message if it exists.
+            const noTagsMessage = tagContainer.querySelector('.no-tags-message');
+            if (noTagsMessage) noTagsMessage.remove();
 
-            // Insert after the title
-            const container = document.querySelector('.container');
-            const title = container.querySelector('h1');
-            title.insertAdjacentElement('afterend', messageEl);
+            let existingTag = tagContainer.querySelector(`.tag[data-tagname="${tagName}"]`);
 
-            // Remove message after 5 seconds
-            setTimeout(() => {
-                messageEl.remove();
-            }, 5000);
+            if (mode === 'remove') {
+                if (existingTag) {
+                    existingTag.remove(); // Directly remove the element.
+                }
+            } else if (mode === 'add') {
+                if (existingTag) { // If the tag already exists, just update the count.
+                     existingTag.innerHTML = `
+                        ${tagName}: ${tagCount}
+                        <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
+                } else { // If it's a new tag, create and append a new span.
+                    const newTag = document.createElement('span');
+                    newTag.className = 'tag';
+                    newTag.dataset.tagname = tagName;
+                    newTag.innerHTML = `
+                        ${tagName}: ${tagCount}
+                        <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
+                    tagContainer.appendChild(newTag);
+                }
+            }
+            
+            // If the container has no tags left, show the "No tags" message.
+            if (tagContainer.querySelectorAll('.tag').length === 0) {
+                tagContainer.innerHTML = '<p class="no-tags-message">No tags assigned.</p>';
+            }
         }
-
-
-        function getCurrentUserEmail() {
-            throw new Error("getCurrentUserEmail() not implemented in auth.js");
-        }
-
-        function getAuthToken() {
-            throw new Error("getAuthToken() not implemented in auth.js");
+        
+        function showError(message) {
+            document.getElementById('error-message').innerText = message;
+            document.getElementById('error-message').style.display = 'block';
+            document.getElementById('loading-message').style.display = 'none';
         }
     </script>
 </body>
-
 </html>
