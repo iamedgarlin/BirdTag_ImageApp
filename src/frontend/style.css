@@ -414,3 +414,27 @@ button:not(#logoutBtn):not(.logout-btn):hover:not(:disabled),
     margin: 0 auto 10px auto;
     border-radius: 4px;
 }
+
+/* === File URL Display Styles === */
+.file-url-display {
+    background-color: #f0f0f0;
+    padding: 8px 12px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    font-family: 'Courier New', Courier, monospace;
+    word-wrap: break-word; /* Ensure long URLs wrap */
+}
+
+.file-url-display p {
+    margin: 0 0 5px 0;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    font-size: 0.8em;
+    color: #555;
+}
+
+.file-url-display code {
+    font-size: 0.85em;
+    color: #333;
+}
