@@ -1,38 +1,45 @@
 import os
-import sys
-import glob
-import csv
 import json
+import csv
+import sys
 
-# Adjust Python path to include the BirdNET_Analyzer package
-script_dir = os.path.dirname(os.path.abspath(__file__))
-src_dir = os.path.abspath(os.path.join(script_dir, '..'))
-birdnet_pkg_dir = os.path.join(src_dir, 'BirdNET_Analyzer')
-sys.path.insert(0, birdnet_pkg_dir)
+# 将项目 src/BirdNET_Analyzer 加入路径，保证能直接导入包
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+birdnet_src = os.path.join(project_root, 'src', 'BirdNET_Analyzer')
+sys.path.insert(0, birdnet_src)
 
+import birdnet_analyzer
 from birdnet_analyzer.analyze.core import analyze
 
 def main():
-    # Path to the example audio file
-    input_file = os.path.join(birdnet_pkg_dir, 'birdnet_analyzer', 'example', 'soundscape.wav')
-    # Output directory for analysis results
-    output_dir = os.path.join(script_dir, 'output')
+    # 定位安装目录下的 example 文件
+    pkg_dir = os.path.dirname(birdnet_analyzer.__file__)
+    input_file = os.path.join(pkg_dir, 'example', 'soundscape.wav')
+    
+    # 输出目录
+    output_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), 'output'))
     os.makedirs(output_dir, exist_ok=True)
     
-    # Run analysis, output as CSV
-    analyze(input=input_file, output=output_dir, rtype=['csv'], combine_results=False)
+    # 调用分析，强制输出 CSV，不合并
+    analyze(
+        input=input_file,
+        output=output_dir,
+        rtype=['csv'],
+        combine_results=False
+    )
     
-    # Aggregate counts from CSV
+    # 聚合 CSV 中的 Common name 计数
     counts = {}
-    for csv_file in glob.glob(os.path.join(output_dir, '*.csv')):
-        with open(csv_file, newline='') as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                species = row.get('species') or row.get('Species')
-                if species:
+    for fname in os.listdir(output_dir):
+        if fname.endswith('.csv'):
+            path = os.path.join(output_dir, fname)
+            with open(path, newline='', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    species = row['Common name']
                     counts[species] = counts.get(species, 0) + 1
     
-    # Print the aggregated counts as JSON
+    # 打印最终结果
     print(json.dumps(counts, indent=2))
 
 if __name__ == '__main__':
