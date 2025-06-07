@@ -1,0 +1,10 @@
+librosa>=0.10.0
+numpy<2
+soundfile>=0.10.3.post1
+scipy>=1.10.0
+resampy>=0.4.2
+tensorflow==2.15.1
+scikit-learn==1.6.1
+tqdm>=4.64.0
+boto3>=1.26.0
+

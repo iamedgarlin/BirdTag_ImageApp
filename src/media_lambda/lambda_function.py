@@ -116,8 +116,9 @@ def process_image(bucket: str, key: str):
 def process_video(bucket: str, key: str):
     """
     1. Download the video (uploads/<filename>.mp4) from S3 to /tmp
-    2. Perform YOLO inference frame by frame and accumulate the number of times each bird appears
-    3. Write the results to the DynamoDB main table and GSI
+    2. Perform YOLO inference frame by frame, but instead of summing across frames,
+       for each bird species keep the maximum count seen in any single frame.
+    3. Write the max-per-frame results to DynamoDB main table and GSI.
     """
     lower = key.lower()
     if not lower.endswith(".mp4"):
@@ -129,7 +130,6 @@ def process_video(bucket: str, key: str):
     s3_client.download_file(bucket, key, local_path)
     print("Downloaded video to", local_path)
 
-    # Open Video
     cap = cv2.VideoCapture(local_path)
     if not cap.isOpened():
         print("ERROR: Unable to open video", local_path)
@@ -137,7 +137,8 @@ def process_video(bucket: str, key: str):
 
     model, names = load_yolo_model()
 
-    total_counts = {}
+    # Used to record the maximum value of each species in a single frame
+    max_counts = {}
     frame_idx = 0
 
     while True:
@@ -150,16 +151,23 @@ def process_video(bucket: str, key: str):
         cls_ids = result.boxes.cls.cpu().numpy()
         confs   = result.boxes.conf.cpu().numpy()
 
+        # First count the number of times each bird appears in this frame
+        per_frame = {}
         for cid, conf in zip(cls_ids, confs):
             if conf < 0.5:
                 continue
             bird = names.get(int(cid), str(cid))
-            total_counts[bird] = total_counts.get(bird, 0) + 1
+            per_frame[bird] = per_frame.get(bird, 0) + 1
+
+        # Overall max_counts: Take the historical maximum value for each bird
+        for bird, cnt in per_frame.items():
+            prev = max_counts.get(bird, 0)
+            max_counts[bird] = cnt if cnt > prev else prev
 
     cap.release()
-    print(f"[Video] Processed {frame_idx} frames, total tags: {total_counts}")
+    print(f"[Video] Processed {frame_idx} frames, max-per-frame tags: {max_counts}")
 
-    # Writing to DynamoDB
+    # Write DynamoDB
     s3_url = f"s3://{bucket}/{key}"
     pk = f"FILE#{s3_url}"
 
@@ -168,13 +176,13 @@ def process_video(bucket: str, key: str):
         "SK": {"S": "METADATA"},
         "FileType": {"S": "video"},
         "DetectedTags": {
-            "M": { b: {"N": str(c)} for b, c in total_counts.items() }
+            "M": { b: {"N": str(c)} for b, c in max_counts.items() }
         }
     }
     print("Writing metadata item:", metadata_item)
     dynamodb.put_item(TableName=DDB_TABLE, Item=metadata_item)
 
-    for bird, cnt in total_counts.items():
+    for bird, cnt in max_counts.items():
         gsi_item = {
             "PK": {"S": f"TAG#{bird}"},
             "SK": {"S": pk},
