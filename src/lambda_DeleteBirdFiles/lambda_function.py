@@ -8,7 +8,7 @@ table = dynamodb.Table(os.environ['DYNAMODB_TABLE'])
 
 def lambda_handler(event, context):
     try:
-        # API Gateway (proxy integration)
+        # API Gateway (proxy integration) 需要解析 body
         if isinstance(event.get("body"), str):
             body = json.loads(event["body"])
         else:
