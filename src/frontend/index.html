@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BirdTag Project - Home</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="auth.js" defer></script>
 </head>
 
 <body>
@@ -22,14 +23,9 @@
     </div>
 
     <script>
-        const domain = "https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com";
-        const clientId = "2s7mcpickfngpblih6psep7onl";
-        const redirectUri = "https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html";
-        const responseType = "token"; // Implicit grant
-
-        document.getElementById("loginBtn").addEventListener("click", () => {
-            const loginUrl = `${domain}/login?response_type=${responseType}&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}`;
-            window.location.href = loginUrl;
+        document.addEventListener("DOMContentLoaded", () => {
+            const btn = document.getElementById("loginBtn");
+            if (btn) btn.addEventListener("click", () => AuthUtils.redirectToLogin());
         });
     </script>
 </body>
