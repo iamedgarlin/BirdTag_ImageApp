@@ -9,7 +9,7 @@ TARGET_BUCKET_NAME = os.environ.get('TARGET_BUCKET_NAME')
 s3_client = boto3.client('s3')
 
 # Supported file types definition
-SUPPORTED_IMAGE_TYPES = {'.jpg', '.jpeg', '.png', '.gif'}
+SUPPORTED_IMAGE_TYPES = {'.jpg', '.jpeg', '.png'}
 SUPPORTED_AUDIO_TYPES = {'.mp3', '.wav', '.ogg'}
 SUPPORTED_VIDEO_TYPES = {'.mp4', '.webm', '.mov'}
 
@@ -99,7 +99,6 @@ def lambda_handler(event, context):
             '.jpg': 'image/jpeg',
             '.jpeg': 'image/jpeg',
             '.png': 'image/png',
-            '.gif': 'image/gif',
             '.mp3': 'audio/mpeg',
             '.wav': 'audio/wav',
             '.ogg': 'audio/ogg',

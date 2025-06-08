@@ -20,7 +20,7 @@
         <div class="file-input-wrapper" id="uploadArea">
             <p>Drag & drop your file here or click to browse</p>
             <input type="file" id="fileInput" class="file-input"
-                accept=".jpg,.jpeg,.png,.gif,.mp3,.wav,.ogg,.mp4,.webm,.mov" />
+                accept=".jpg,.jpeg,.png,.mp3,.wav,.ogg,.mp4,.webm,.mov" />
         </div>
 
         <div class="file-info" id="fileInfo" style="display: none;">
@@ -41,7 +41,7 @@
         <div class="supported-types">
             <h3>Supported File Types:</h3>
             <div class="type-list">
-                <span class="type-tag">Images: JPG, JPEG, PNG, GIF</span>
+                <span class="type-tag">Images: JPG, JPEG, PNG</span>
                 <span class="type-tag">Audio: MP3, WAV, OGG</span>
                 <span class="type-tag">Video: MP4, WEBM, MOV</span>
             </div>
@@ -49,7 +49,7 @@
     </div>
 
     <script>
-        const API_ENDPOINT = 'https://j781p3oxqb.execute-api.us-east-1.amazonaws.com/v1/upload';
+        const API_ENDPOINT = 'https://4ikeck5ry4.execute-api.us-east-1.amazonaws.com/prod/uploads';
         let selectedFile = null;
 
         // DOM elements
