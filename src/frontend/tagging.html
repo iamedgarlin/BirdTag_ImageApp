@@ -345,7 +345,7 @@
             if (mode === 'remove') {
                 if (existingTag) { existingTag.remove(); }
             } else if (mode === 'add') {
-                const newTagHTML = `${tagName}: ${tagCount} <span class="remove-tag-btn" data-fileurl="${s3FullUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
+                const newTagHTML = `${tagName}: ${tagCount} <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
                 if (existingTag) {
                      existingTag.innerHTML = newTagHTML;
                 } else {
