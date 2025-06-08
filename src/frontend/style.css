@@ -438,3 +438,76 @@ button:not(#logoutBtn):not(.logout-btn):hover:not(:disabled),
     font-size: 0.85em;
     color: #333;
 }
+
+
+/* ================================================================
+=== BULK DELETE AND BATCH ACTIONS STYLES (OPTIMIZED SECTION) ===
+================================================================
+*/
+.bulk-actions-container {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px; /* Adds space between elements */
+    margin-bottom: 15px; /* Added more space below */
+
+    /* --- FIX: VERTICAL ALIGNMENT --- */
+    /* This ensures the input box and button are vertically centered with each other. */
+    align-items: center;
+}
+
+/* Style for the new URL input field */
+#url-delete-input {
+    flex-grow: 1; /* Allows the input to take up available space */
+    padding: 8px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box; /* Ensures padding doesn't affect final width/height in a weird way */
+}
+
+/* A shared class for all buttons in this section to control size */
+.bulk-actions-container .action-btn {
+    width: auto !important;
+    flex-grow: 0;
+    margin-top: 0;
+    padding: 8px 16px;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+/* --- FIX: COLOR SPECIFICITY --- */
+/* By combining .upload-btn with our custom class, we increase the priority 
+   of this style, ensuring it overrides the default blue color. */
+
+/* Red button style (#FF5252) */
+.upload-btn.btn-danger {
+    background-color: #FF5252;
+}
+.upload-btn.btn-danger:hover {
+    background-color: #ff3030;
+}
+
+/* Grey button style (#CCCCCC) */
+.upload-btn.btn-secondary {
+    background-color: #CCCCCC;
+    color: #333; /* Darker text for better contrast */
+}
+.upload-btn.btn-secondary:hover {
+    background-color: #bbbbbb;
+}
+
+
+/* === Styles for Checkboxes during Bulk Delete === */
+.file-entry.bulk-delete-mode {
+    display: flex;
+    align-items: center;
+    padding-left: 15px;
+    background-color: #fffbe6; /* Highlight selected items slightly */
+}
+        
+.file-checkbox {
+    margin-right: 15px;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
