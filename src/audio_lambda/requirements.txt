@@ -7,3 +7,5 @@ tqdm>=4.67.1
 soundfile==0.13.1
 # AWS SDK
 boto3>=1.26.0
+
+numpy<2
