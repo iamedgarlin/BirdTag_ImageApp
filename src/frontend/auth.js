@@ -1,10 +1,9 @@
 // === auth.js ===
-
 const AUTH_CONFIG = {
-    clientId: '2s7mcpickfngpblih6psep7onl',
-    logoutRedirectUri: 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/loggedout.html',
-    loginRedirectUri: 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html',
-    cognitoDomain: 'https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com'
+    clientId: '5ik1c2i7hkrls74u2pho2use94',
+    logoutRedirectUri: 'https://d28hws2jhhh1z.cloudfront.net/loggedout.html',
+    loginRedirectUri: 'https://d28hws2jhhh1z.cloudfront.net/callback.html',
+    cognitoDomain: 'https://us-east-1t7l3chkkq.auth.us-east-1.amazoncognito.com'
 };
 
 // === JWT Tools ===

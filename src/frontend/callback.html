@@ -113,10 +113,11 @@
         }
 
         function redirectToLogin() {
+
             const AUTH_CONFIG = {
-                clientId: '2s7mcpickfngpblih6psep7onl',
-                loginRedirectUri: 'https://birdtag-frontend-group1.s3.us-east-1.amazonaws.com/callback.html',
-                cognitoDomain: 'https://us-east-1dxqxqfici.auth.us-east-1.amazoncognito.com'
+                clientId: '5ik1c2i7hkrls74u2pho2use94',
+                loginRedirectUri: 'https://monash-birdtag-group1.s3.us-east-1.amazonaws.com/callback.html',
+                cognitoDomain: 'https://us-east-1t7l3chkkq.auth.us-east-1.amazoncognito.com'
             };
 
             const loginUrl = `${AUTH_CONFIG.cognitoDomain}/login?client_id=${AUTH_CONFIG.clientId}&response_type=token&scope=openid+profile+email&redirect_uri=${AUTH_CONFIG.loginRedirectUri}`;
