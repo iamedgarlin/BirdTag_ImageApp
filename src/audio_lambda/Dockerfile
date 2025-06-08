@@ -5,10 +5,11 @@ RUN yum install -y \
     ffmpeg \
   && yum clean all
 
-COPY requirements.txt .
+COPY src/audio_lambda/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src/BirdNET_Analyzer /opt/birdnet_analyzer
+COPY src/BirdNET_Analyzer /tmp/BirdNET_Analyzer
+RUN pip install --no-cache-dir /tmp/BirdNET_Analyzer
 
 RUN python3 - <<'EOF'
 import birdnet_analyzer.utils as u; u.ensure_model_exists()

@@ -6,7 +6,6 @@ from birdnet_analyzer.analyze.core import analyze
 
 s3  = boto3.client('s3')
 ddb = boto3.client('dynamodb')
-
 DDB_TABLE = os.environ.get('DDB_TABLE', 'BirdMediaFiles')
 
 def lambda_handler(event, context):
