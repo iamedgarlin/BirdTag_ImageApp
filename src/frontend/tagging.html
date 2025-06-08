@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -47,44 +48,97 @@
             margin-top: 5px;
             margin-bottom: 15px;
         }
+
+        /* Loading indicator styles */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            display: none;
+        }
+
+        .loading-spinner {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
     </style>
-    </head>
+</head>
+
 <body>
     <div id="navbar"></div>
     <div id="user-info"></div>
 
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <div>Deleting files...</div>
+        </div>
+    </div>
+
     <div class="container">
         <h2>File and Tag Manager</h2>
         <p>View all uploaded files and manage their tags.</p>
-        
+
         <div class="bulk-actions-container"></div>
-        
+
         <p class="input-note">
-            Hint: Enter URLs (comma-separated for multiple) to delete instantly, or leave blank to select files from the list.
+            Hint: Enter URLs (comma-separated for multiple) to delete instantly, or leave blank to select files from the
+            list.
         </p>
-        
+
         <div id="file-list-container"></div>
         <div id="loading-message" style="text-align: center; padding: 20px;">Loading files...</div>
         <div id="error-message" class="result error" style="display: none;"></div>
     </div>
 
     <script>
-        // The JavaScript part remains unchanged.
+        // API URLs
         const GET_ALL_FILES_API_URL = 'https://2g2f1e4c17.execute-api.us-east-1.amazonaws.com/prod/files';
         const MANUAL_TAGGING_API_URL = 'https://vmhz14aj0k.execute-api.us-east-1.amazonaws.com/default/files/tags';
+        const DELETE_FILES_API_URL = 'https://7fx4zm0tme.execute-api.us-east-1.amazonaws.com/prod/delete-files';
         const SUPPORTED_BIRDS = ['Crow', 'Kingfisher', 'Myna', 'Owl', 'Peacock', 'Pigeon', 'Sparrow'];
         const AWS_REGION = 'us-east-1';
-        
+
         let isBulkDeleteMode = false;
 
         window.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 if (!document.querySelector('.login-error')) { fetchAllFiles(); }
             }, 100);
-            
+
             setupInitialDeleteUI();
         });
-        
+
         function setupInitialDeleteUI() {
             const container = document.querySelector('.bulk-actions-container');
             container.innerHTML = `
@@ -94,15 +148,19 @@
             document.getElementById('bulk-delete-btn-initial').addEventListener('click', handlePrimaryDeleteClick);
         }
 
-        function handlePrimaryDeleteClick() {
+        async function handlePrimaryDeleteClick() {
             const urlInput = document.getElementById('url-delete-input');
             const urlValue = urlInput.value.trim();
 
             if (urlValue !== '') {
                 if (confirm(`Are you sure you want to delete the file(s) at the provided URL(s)?`)) {
                     const urlList = urlValue.split(',').map(url => url.trim());
-                    alert(`Deletion successful (API not implemented). URLs to delete: ${urlList.join(', ')}`);
-                    urlInput.value = '';
+                    const success = await deleteFilesFromAPI(urlList);
+                    if (success) {
+                        urlInput.value = '';
+                        // Refresh the file list to reflect changes
+                        await fetchAllFiles();
+                    }
                 }
             } else {
                 enterBulkDeleteMode();
@@ -134,7 +192,7 @@
         function exitBulkDeleteMode() {
             if (!isBulkDeleteMode) return;
             isBulkDeleteMode = false;
-            
+
             setupInitialDeleteUI();
 
             document.querySelectorAll('.file-checkbox').forEach(checkbox => checkbox.remove());
@@ -143,7 +201,7 @@
             });
         }
 
-        function handleConfirmDeletion() {
+        async function handleConfirmDeletion() {
             const selectedCheckboxes = document.querySelectorAll('.file-checkbox:checked');
             if (selectedCheckboxes.length === 0) {
                 alert('Please select at least one file to delete.');
@@ -151,12 +209,73 @@
             }
 
             if (confirm(`Are you sure you want to delete the ${selectedCheckboxes.length} selected file(s)?`)) {
-                 alert('Deletion successful (API not implemented).');
-                 exitBulkDeleteMode();
+                // Get the file URLs from selected checkboxes
+                const selectedUrls = [];
+                selectedCheckboxes.forEach(checkbox => {
+                    const fileEntry = checkbox.closest('.file-entry');
+                    const tagContainer = fileEntry.querySelector('.tag-container');
+                    if (tagContainer) {
+                        selectedUrls.push(tagContainer.dataset.fileurl);
+                    }
+                });
+
+                const success = await deleteFilesFromAPI(selectedUrls);
+                if (success) {
+                    exitBulkDeleteMode();
+                    // Refresh the file list to reflect changes
+                    await fetchAllFiles();
+                }
             }
         }
-        
-        document.getElementById('file-list-container').addEventListener('click', function(event) {
+
+        async function deleteFilesFromAPI(urls) {
+            const token = getAuthToken();
+            if (!token) {
+                alert('Authentication error: User is not signed in.');
+                return false;
+            }
+
+            // Show loading overlay
+            const loadingOverlay = document.getElementById('loading-overlay');
+            loadingOverlay.style.display = 'flex';
+
+            try {
+                const response = await fetch(DELETE_FILES_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token
+                    },
+                    body: JSON.stringify({
+                        urls: urls
+                    })
+                });
+
+                const responseData = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(responseData.message || `HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                // Check if the response indicates success
+                if (responseData.success || response.status === 200) {
+                    alert(`Successfully deleted ${urls.length} file(s).`);
+                    return true;
+                } else {
+                    throw new Error(responseData.message || 'Delete operation failed');
+                }
+
+            } catch (error) {
+                console.error('Delete API Error:', error);
+                alert(`Error deleting files: ${error.message}`);
+                return false;
+            } finally {
+                // Hide loading overlay
+                loadingOverlay.style.display = 'none';
+            }
+        }
+
+        document.getElementById('file-list-container').addEventListener('click', function (event) {
             const target = event.target;
             const fileUrl = target.dataset.fileurl;
 
@@ -164,7 +283,7 @@
                 const tagName = target.dataset.tagname;
                 handleRemoveTag(target, fileUrl, tagName);
             }
-            
+
             if (target.classList.contains('manage-tags-btn')) {
                 const card = target.closest('.file-entry');
                 const form = card.querySelector('.tag-edit-form');
@@ -173,7 +292,7 @@
                     form.style.display = card.classList.contains('edit-mode') ? 'block' : 'none';
                 }
             }
-            
+
             if (target.classList.contains('add-tag-btn-inline')) {
                 handleAddNewTag(target, fileUrl);
             }
@@ -191,7 +310,7 @@
             const loadingDiv = document.getElementById('loading-message');
             const errorDiv = document.getElementById('error-message');
             const fileContainer = document.getElementById('file-list-container');
-            
+
             loadingDiv.style.display = 'block';
             errorDiv.style.display = 'none';
             fileContainer.innerHTML = '';
@@ -220,7 +339,7 @@
 
             const s3FullUrl = file.PK.replace('FILE#', '');
             const fileName = s3FullUrl.split('/').pop();
-            
+
             const fileContentContainer = document.createElement('div');
             fileContentContainer.style.width = '100%';
 
@@ -230,13 +349,13 @@
             if (file.FileType === 'image') {
                 const imageUrl = file.S3ThumbnailUrl ? convertS3UriToHttpsUrl(file.S3ThumbnailUrl) : '';
                 mediaElement = (imageUrl ? `<img src="${imageUrl}" alt="${fileName}">` : '') +
-                               `<p><strong>File:</strong> ${fileName}</p>`;
+                    `<p><strong>File:</strong> ${fileName}</p>`;
             } else if (file.FileType === 'video') {
                 mediaElement = `<video width="100%" controls src="${fileUrl}"></video>` +
-                               `<p><strong>File:</strong> ${fileName}</p>`;
+                    `<p><strong>File:</strong> ${fileName}</p>`;
             } else if (file.FileType === 'audio') {
                 mediaElement = `<audio controls style="width: 100%;" src="${fileUrl}"></audio>` +
-                               `<p><strong>File:</strong> ${fileName}</p>`;
+                    `<p><strong>File:</strong> ${fileName}</p>`;
             } else {
                 mediaElement = `<p><strong>File:</strong> ${fileName}</p>`;
             }
@@ -251,14 +370,14 @@
             const tags = file.DetectedTags || {};
             const tagsHTML = `
                 <div class="tag-container" data-fileurl="${s3FullUrl}">
-                    ${ Object.entries(tags).length > 0 ? Object.entries(tags)
-                        .map(([tag, count]) => `
+                    ${Object.entries(tags).length > 0 ? Object.entries(tags)
+                    .map(([tag, count]) => `
                             <span class="tag" data-tagname="${tag}">
                                 ${tag}: ${count}
                                 <span class="remove-tag-btn" data-fileurl="${s3FullUrl}" data-tagname="${tag}" title="Remove this tag">&times;</span>
                             </span>
                         `).join('') : '<p class="no-tags-message">No tags assigned.</p>'
-                    }
+                }
                 </div>
             `;
 
@@ -272,7 +391,7 @@
                     </div>
                 </div>
             `;
-            
+
             fileContentContainer.innerHTML = `
                 ${mediaElement}
                 ${urlDisplayHTML}
@@ -282,11 +401,11 @@
                 </div>
                 ${editFormHTML}
             `;
-            
+
             fileEntry.appendChild(fileContentContainer);
             container.appendChild(fileEntry);
         }
-        
+
         async function handleAddNewTag(addButton, fileUrl) {
             const form = addButton.closest('.tag-edit-form');
             const birdName = form.querySelector('.bird-select').value;
@@ -298,12 +417,12 @@
                 alert(`Successfully added tag: ${birdName}`);
             }
         }
-        
+
         async function handleRemoveTag(removeButton, fileUrl, tagName) {
             if (!confirm(`Are you sure you want to remove the "${tagName}" tag?`)) { return; }
             const tagSpan = removeButton.closest('.tag');
             const tagText = tagSpan.innerText;
-            const currentCount = tagText.split(':')[1].trim().replace('×','');
+            const currentCount = tagText.split(':')[1].trim().replace('×', '');
             const tagToRemove = `${tagName},${currentCount}`;
             const success = await updateTagsApi([fileUrl], [tagToRemove], 0, { tagName });
             if (success) {
@@ -335,7 +454,7 @@
                 return false;
             }
         }
-        
+
         function updateTagInPlace(fileUrl, tagName, tagCount, mode) {
             const tagContainer = document.querySelector(`.tag-container[data-fileurl="${fileUrl}"]`);
             if (!tagContainer) return;
@@ -347,7 +466,7 @@
             } else if (mode === 'add') {
                 const newTagHTML = `${tagName}: ${tagCount} <span class="remove-tag-btn" data-fileurl="${fileUrl}" data-tagname="${tagName}" title="Remove this tag">&times;</span>`;
                 if (existingTag) {
-                     existingTag.innerHTML = newTagHTML;
+                    existingTag.innerHTML = newTagHTML;
                 } else {
                     const newTag = document.createElement('span');
                     newTag.className = 'tag';
@@ -360,7 +479,7 @@
                 tagContainer.innerHTML = '<p class="no-tags-message">No tags assigned.</p>';
             }
         }
-        
+
         function showError(message) {
             document.getElementById('error-message').innerText = message;
             document.getElementById('error-message').style.display = 'block';
@@ -368,4 +487,5 @@
         }
     </script>
 </body>
+
 </html>
