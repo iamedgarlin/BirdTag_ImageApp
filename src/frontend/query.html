@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -8,55 +7,28 @@
   <link rel="stylesheet" href="style.css" />
   <script src="auth.js" defer></script>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background-color: #f5f5f5;
-      margin: 0;
-      padding: 20px;
-    }
-
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-
-    h1 {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      margin-bottom: 20px;
-    }
-
+    body { font-family: Arial, sans-serif; background-color: #f5f5f5; margin: 0; }
+    .container { max-width: 1000px; margin: 20px auto; padding: 20px; }
+    h1 { text-align: center; margin-bottom: 20px; }
+    .row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
     .card {
       background-color: #fff;
       border-radius: 8px;
       box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
-      flex: 1 1 calc(50% - 20px);
+      flex: 1 1 calc(50% - 10px);
       padding: 20px;
       box-sizing: border-box;
     }
-
-    .input-group {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-
-    input[type="text"] {
+    .input-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    select {
       flex: 1;
       padding: 10px;
       font-size: 16px;
       border: 1px solid #ccc;
       border-radius: 5px;
     }
-
     button {
+      width: 100%;
       padding: 10px 20px;
       font-size: 16px;
       background-color: #007bff;
@@ -64,13 +36,9 @@
       border: none;
       border-radius: 5px;
       cursor: pointer;
+      margin-top: 10px;
     }
-
-    button:disabled {
-      background-color: #ccc;
-      cursor: not-allowed;
-    }
-
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
     .file-input-wrapper {
       border: 2px dashed #007bff;
       background-color: #f9f9f9;
@@ -78,48 +46,34 @@
       text-align: center;
       cursor: pointer;
     }
-
-    .file-input-wrapper:hover {
-      background-color: #e9f5ff;
-    }
-
-    .upload-btn {
-      width: 100%;
-      margin-top: 10px;
-    }
-
+    .file-input-wrapper:hover { background-color: #e9f5ff; }
     .result-item {
       background-color: #fff;
       padding: 10px;
       border-radius: 5px;
       margin-top: 10px;
     }
-
     .results-card {
       background-color: #fff;
       border-radius: 8px;
       box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
       padding: 20px;
+      margin-top: 20px;
     }
-
-    @media (max-width: 768px) {
-      .card {
-        flex: 1 1 100%;
-      }
-    }
+    @media (max-width: 768px) { .card { flex: 1 1 100%; } }
   </style>
 </head>
 
 <body>
+  <!-- Navbar -->
   <div id="navbar"></div>
   <div id="user-info"></div>
 
   <div class="container">
     <h1>Birdtag Query</h1>
 
-    <!-- Upload and Query Cards -->
     <div class="row">
-      <!-- Upload Card -->
+      <!-- Upload Image -->
       <div class="card">
         <div class="file-input-wrapper" id="uploadArea">
           <p>click to browse and upload image</p>
@@ -128,33 +82,48 @@
         <button class="upload-btn" id="uploadBtn" disabled>Upload Image</button>
       </div>
 
-      <!-- Query by Tags Card -->
+      <!-- Query by Tags -->
       <div class="card">
         <label><strong>Query Files by Tags</strong></label>
         <div class="input-group">
-          <input type="text" id="tagsInput" placeholder="e.g. crow 2" />
-          <button onclick="queryFilesByTags()">Query</button>
-        </div>
-      </div>
-    </div>
+          <select id="tagNameSelect">
+            <option value="">Select Bird Name</option>
+          </select>
+          <select id="tagCountSelect">
+            <option value="">Select Count</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
 
-    <div class="row">
-      <!-- Query by Bird Name Card -->
+          </select>
+        </div>
+        <button id="queryTagsBtn">Query</button>
+      </div>
+
+      <!-- Query by Bird Name -->
       <div class="card">
         <label><strong>Query Files by Bird Name</strong></label>
         <div class="input-group">
-          <input type="text" id="birdNameInput" placeholder="Enter bird name" />
-          <button onclick="queryFilesByBirdName()">Query</button>
+          <select id="birdNameSelect">
+            <option value="">Select Bird Name</option>
+          </select>
         </div>
+        <button id="queryBirdBtn">Query</button>
       </div>
 
-      <!-- Get Full URL Card -->
+      <!-- Get Full URL from Thumbnail -->
       <div class="card">
         <label><strong>Get Full URL from Thumbnail</strong></label>
         <div class="input-group">
           <input type="text" id="thumbnailUrlInput" placeholder="Enter thumbnail URL" />
-          <button onclick="getFullUrl()">Get URL</button>
         </div>
+        <button id="getUrlBtn">Get URL</button>
       </div>
     </div>
 
@@ -166,35 +135,47 @@
   </div>
 
   <script>
-    const API_BASE = 'https://xhqwvd8qg6.execute-api.us-east-1.amazonaws.com/dev';
+    const API_BASE = 'https://0sdiaforc7.execute-api.us-east-1.amazonaws.com/dev';
+    const birdNames = {
+      0: "Crow", 1: "Kingfisher", 2: "Myna",
+      3: "Owl", 4: "Peacock", 5: "Pigeon", 6: "Sparrow"
+    };
+
+    // Populate dropdowns
+    window.addEventListener('DOMContentLoaded', () => {
+      const tagNameSelect = document.getElementById('tagNameSelect');
+      const birdNameSelect = document.getElementById('birdNameSelect');
+      for (const key in birdNames) {
+        const option1 = document.createElement('option');
+        option1.value = birdNames[key];
+        option1.textContent = birdNames[key];
+        tagNameSelect.appendChild(option1);
+
+        const option2 = option1.cloneNode(true);
+        birdNameSelect.appendChild(option2);
+      }
+    });
+
     let selectedFileBase64 = '';
 
-    const fileInput = document.getElementById('fileInput');
-    const uploadArea = document.getElementById('uploadArea');
-    const uploadBtn = document.getElementById('uploadBtn');
-
-    uploadArea.addEventListener('click', () => fileInput.click());
-
-    fileInput.addEventListener('change', (e) => {
+    document.getElementById('uploadArea').addEventListener('click', () => document.getElementById('fileInput').click());
+    document.getElementById('fileInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
         const reader = new FileReader();
         reader.onload = () => {
           selectedFileBase64 = reader.result.split(',')[1];
-          uploadBtn.disabled = false;
+          document.getElementById('uploadBtn').disabled = false;
         };
         reader.readAsDataURL(file);
       } else {
         alert('Please select a JPG or PNG image.');
-        uploadBtn.disabled = true;
+        document.getElementById('uploadBtn').disabled = true;
       }
     });
 
-    uploadBtn.addEventListener('click', async () => {
-      if (!selectedFileBase64) {
-        alert("No image selected.");
-        return;
-      }
+    document.getElementById('uploadBtn').addEventListener('click', async () => {
+      if (!selectedFileBase64) { alert("No image selected."); return; }
       try {
         const response = await fetch(`${API_BASE}/tag`, {
           method: 'POST',
@@ -203,79 +184,42 @@
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        renderUploadResult(data);
-      } catch (err) {
-        alert(`Error: ${err.message}`);
-      }
+        renderResults(data.results);
+      } catch (err) { alert(`Error: ${err.message}`); }
     });
 
-    function renderUploadResult(data) {
-      const container = document.getElementById('queryResults');
-      container.innerHTML = '';
-      if (data.tags) {
-        const div = document.createElement('div');
-        div.className = 'result-item';
-        div.innerHTML = `<strong>Tags Detected:</strong><br/>`;
-        Object.keys(data.tags).forEach(tag => {
-          div.innerHTML += `${tag}: ${data.tags[tag]}<br/>`;
-        });
-        container.appendChild(div);
-      } else {
-        container.textContent = 'No tags detected.';
-      }
-    }
-
-    async function queryFilesByTags() {
-      const input = document.getElementById('tagsInput').value.trim();
-      const parts = input.split(/\s+/);
-      if (parts.length !== 2) {
-        alert("Please enter tag name and count, e.g. crow 2");
-        return;
-      }
-      const tagName = parts[0];
-      const tagCount = parseInt(parts[1]);
-      if (isNaN(tagCount)) {
-        alert("Count must be a number");
-        return;
-      }
+    document.getElementById('queryTagsBtn').addEventListener('click', async () => {
+      const bird = document.getElementById('tagNameSelect').value;
+      const count = document.getElementById('tagCountSelect').value;
+      if (!bird || !count) { alert("Please select both bird name and count."); return; }
       try {
-        const response = await fetch(`${API_BASE}/search?bird=${encodeURIComponent(tagName)}&count=${tagCount}`, {
+        const response = await fetch(`${API_BASE}/search?bird=${encodeURIComponent(bird)}&count=${count}`, {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' }
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         renderResults(data.results);
-      } catch (err) {
-        alert(`Error: ${err.message}`);
-      }
-    }
+      } catch (err) { alert(`Error: ${err.message}`); }
+    });
 
-    async function queryFilesByBirdName() {
-      const birdName = document.getElementById('birdNameInput').value;
-      if (!birdName) {
-        alert("Please enter a bird name.");
-        return;
-      }
+    document.getElementById('queryBirdBtn').addEventListener('click', async () => {
+      const bird = document.getElementById('birdNameSelect').value;
+      if (!bird) { alert("Please select a bird name."); return; }
       try {
-        const response = await fetch(`${API_BASE}/search-by-name?bird=${encodeURIComponent(birdName)}`, {
+        const response = await fetch(`${API_BASE}/search-by-name?bird=${encodeURIComponent(bird)}`, {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' }
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         renderResults(data.results);
-      } catch (err) {
-        alert(`Error: ${err.message}`);
-      }
-    }
+      } catch (err) { alert(`Error: ${err.message}`); }
+    });
 
-    async function getFullUrl() {
+    document.getElementById('getUrlBtn').addEventListener('click', async () => {
       const thumbnailUrl = document.getElementById('thumbnailUrlInput').value;
-      if (!thumbnailUrl) {
-        alert("Please enter a thumbnail URL.");
-        return;
-      }
+      if (!thumbnailUrl) { alert("Please enter a thumbnail URL."); return; }
       try {
         const response = await fetch(`${API_BASE}/get-full-url?thumbnail_url=${encodeURIComponent(thumbnailUrl)}`, {
           method: 'GET',
@@ -283,41 +227,9 @@
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        renderSingleResult(data.results);
-      } catch (err) {
-        alert(`Error: ${err.message}`);
-      }
-    }
-
-    function convertToPublicUrl(s3Url) {
-      if (s3Url && s3Url.startsWith('s3://')) {
-        const parts = s3Url.split('/');
-        const bucket = parts[2];
-        const key = parts.slice(3).join('/');
-        return `https://${bucket}.s3.us-east-1.amazonaws.com/${key}`;
-      }
-      return s3Url;
-    }
-
-    function renderSingleResult(result) {
-      const container = document.getElementById('queryResults');
-      container.innerHTML = '';
-
-      const thumbnail = result.thumbnail_url || 'None';
-      const pkUrl = result.pk_url || 'None';
-      const fileType = result.file_type || 'None';
-      const publicUrl = convertToPublicUrl(pkUrl);
-
-      const div = document.createElement('div');
-      div.className = 'result-item';
-      div.innerHTML = `
-        <strong>Thumbnail:</strong> ${thumbnail}<br/>
-        <strong>Full URL:</strong> ${pkUrl}<br/>
-        <strong>Public URL:</strong> ${publicUrl}<br/>
-        <strong>Type:</strong> ${fileType}
-      `;
-      container.appendChild(div);
-    }
+        renderResults([data.results]);
+      } catch (err) { alert(`Error: ${err.message}`); }
+    });
 
     function renderResults(results) {
       const container = document.getElementById('queryResults');
@@ -328,10 +240,9 @@
       }
       results.forEach(item => {
         const thumbnail = item.thumbnail_url || 'None';
-        const fullUrl = item.full_url || 'None';
-        const fileType = item.file_type || 'None';
+        const fullUrl = item.full_url ? item.full_url.replace(/^FILE#/, '') : 'None';
         const publicUrl = convertToPublicUrl(fullUrl);
-
+        const fileType = item.file_type || 'None';
         const div = document.createElement('div');
         div.className = 'result-item';
         div.innerHTML = `
@@ -342,6 +253,16 @@
         `;
         container.appendChild(div);
       });
+    }
+
+    function convertToPublicUrl(s3Url) {
+      if (s3Url && s3Url.startsWith('s3://')) {
+        const parts = s3Url.split('/');
+        const bucket = parts[2];
+        const key = parts.slice(3).join('/');
+        return `https://${bucket}.s3.us-east-1.amazonaws.com/${key}`;
+      }
+      return s3Url;
     }
   </script>
 </body>
