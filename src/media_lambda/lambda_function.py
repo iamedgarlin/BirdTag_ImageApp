@@ -15,8 +15,8 @@ dynamodb   = boto3.client('dynamodb')
 DDB_TABLE = os.environ.get("DDB_TABLE", "BirdMediaFiles")
 
 # The location where the model is stored on S3
-MODEL_S3_BUCKET = "birdtag-uploads-group1"
-MODEL_S3_KEY = "models/model.pt"  # The model is also uploaded to S3: birdtag-uploads-group1/models/model.pt
+MODEL_S3_BUCKET = "monash-birdtag-uploads-group1"
+MODEL_S3_KEY = "models/model.pt"  # The model is also uploaded to S3: monash-birdtag-uploads-group1/models/model.pt
 
 # Model and category dictionary, only loaded at the first cold start
 yolo_model  = None
