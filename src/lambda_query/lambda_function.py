@@ -1,48 +1,50 @@
 import json
 import boto3
 
+from boto3.dynamodb.conditions import Attr
+
 dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table('BirdMediaFiles')
 
 def lambda_handler(event, context):
-    print("Event:", event)
 
-    # Parse query parameters（GET）
-    if event.get('httpMethod') == 'GET':
-        params = event.get('queryStringParameters', {})
-        bird_name = params.get('bird', '')
-        required_count = int(params.get('count', 1))  # The default is 1.
-    else:
-        body = json.loads(event.get('body', '{}'))
-        bird_name = body.get('bird', '')
-        required_count = int(body.get('count', 1))  # The default is 1.
+    params    = event.get('queryStringParameters') or {}
+    bird_name = params.get('bird', '').strip()
+    if not bird_name:
+        return {
+            'statusCode': 400,
+            'headers': {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+                'Access-Control-Allow-Methods': 'GET,OPTIONS'
+            },
+            'body': json.dumps({'error': 'Missing bird name'})
+        }
 
-    print(f"Query Bird Name: {bird_name}, Required Count: {required_count}")
+    resp = table.scan(
+        FilterExpression=Attr(f"DetectedTags.{bird_name}").gte(1)
+    )
+    items = resp.get('Items', [])
 
-    # Scan DynamoDB
-    response = table.scan()
-    items = response['Items']
+    results = []
+    for it in items:
+        raw_pk = it.get('PK', '')
+        full   = raw_pk.replace('FILE#','')
 
-    matching_items = []
-    for item in items:
-        tags = item.get('DetectedTags', {})
-        bird_count = int(tags.get(bird_name, 0))  #  get number
-        if bird_count >= required_count:
-            result = {
-                'thumbnail_url': item.get('S3ThumbnailUrl', 'None'),
-                'full_url': item.get('PK', 'None'),
-                'file_type': item.get('FileType', 'unknown')
-            }
-            matching_items.append(result)
+        results.append({
+            'thumbnail_url': it.get('S3ThumbnailUrl', 'None'),
+            'full_url'     : full,
+            'file_type'    : it.get('FileType', 'unknown')
+        })
 
-    # return result
     return {
         'statusCode': 200,
         'headers': {
             'Content-Type': 'application/json',
-            'Access-Control-Allow-Origin': '*',    
+            'Access-Control-Allow-Origin': '*',
             'Access-Control-Allow-Headers': 'Content-Type,Authorization',
             'Access-Control-Allow-Methods': 'GET,OPTIONS'
         },
-        'body': json.dumps({'results': matching_items})
+        'body': json.dumps({'results': results})
     }
