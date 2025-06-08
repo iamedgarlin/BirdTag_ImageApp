@@ -19,7 +19,7 @@ def lambda_handler(event, context):
     print(f"Received event: {json.dumps(event)}")
 
     try:
-        body = event
+        body = json.loads(event['body']) if isinstance(event.get('body'), str) else event.get('body', {})
         print(f"Processing body: {json.dumps(body)}")
 
         file_urls = body.get('url', [])
