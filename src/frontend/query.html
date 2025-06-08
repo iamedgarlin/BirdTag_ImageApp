@@ -1,10 +1,9 @@
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Birdtag Query</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css"/>
   <script src="auth.js" defer></script>
   <style>
     body { font-family: Arial, sans-serif; background-color: #f5f5f5; margin: 0; }
@@ -12,58 +11,38 @@
     h1 { text-align: center; margin-bottom: 20px; }
     .row { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
     .card {
-      background-color: #fff;
-      border-radius: 8px;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
-      flex: 1 1 calc(50% - 10px);
-      padding: 20px;
-      box-sizing: border-box;
+      background-color: #fff; border-radius: 8px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.1);
+      flex: 1 1 calc(50% - 10px); padding: 20px; box-sizing: border-box;
     }
     .input-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-    select {
-      flex: 1;
-      padding: 10px;
-      font-size: 16px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
+    select, input[type="text"] {
+      flex: 1; padding: 10px; font-size: 16px;
+      border: 1px solid #ccc; border-radius: 5px;
     }
     button {
-      width: 100%;
-      padding: 10px 20px;
-      font-size: 16px;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      margin-top: 10px;
+      width: 100%; padding: 10px 20px; font-size: 16px;
+      background-color: #007bff; color: white; border: none;
+      border-radius: 5px; cursor: pointer; margin-top: 10px;
     }
     button:disabled { background-color: #ccc; cursor: not-allowed; }
     .file-input-wrapper {
-      border: 2px dashed #007bff;
-      background-color: #f9f9f9;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
+      border: 2px dashed #007bff; background-color: #f9f9f9;
+      padding: 20px; text-align: center; cursor: pointer;
     }
     .file-input-wrapper:hover { background-color: #e9f5ff; }
     .result-item {
-      background-color: #fff;
-      padding: 10px;
-      border-radius: 5px;
-      margin-top: 10px;
+      background-color: #fff; padding: 10px; border-radius: 5px; margin-top: 10px;
     }
     .results-card {
-      background-color: #fff;
-      border-radius: 8px;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
-      padding: 20px;
-      margin-top: 20px;
+      background-color: #fff; border-radius: 8px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.1);
+      padding: 20px; margin-top: 20px;
     }
     @media (max-width: 768px) { .card { flex: 1 1 100%; } }
+    .thumb-img { max-width: 200px; max-height: 200px; display: block; margin-top: 8px; }
   </style>
 </head>
-
 <body>
   <!-- Navbar -->
   <div id="navbar"></div>
@@ -77,31 +56,17 @@
       <div class="card">
         <div class="file-input-wrapper" id="uploadArea">
           <p>click to browse and upload image</p>
-          <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" style="display: none;" />
+          <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" style="display:none"/>
         </div>
-        <button class="upload-btn" id="uploadBtn" disabled>Upload Image</button>
+        <button id="uploadBtn" class="upload-btn" disabled>Upload Image</button>
       </div>
 
       <!-- Query by Tags -->
       <div class="card">
         <label><strong>Query Files by Tags</strong></label>
         <div class="input-group">
-          <select id="tagNameSelect">
-            <option value="">Select Bird Name</option>
-          </select>
-          <select id="tagCountSelect">
-            <option value="">Select Count</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-
-          </select>
+          <select id="tagNameSelect"><option value="">Select Bird Name</option></select>
+          <select id="tagCountSelect"><option value="">Select Count</option></select>
         </div>
         <button id="queryTagsBtn">Query</button>
       </div>
@@ -110,9 +75,7 @@
       <div class="card">
         <label><strong>Query Files by Bird Name</strong></label>
         <div class="input-group">
-          <select id="birdNameSelect">
-            <option value="">Select Bird Name</option>
-          </select>
+          <select id="birdNameSelect"><option value="">Select Bird Name</option></select>
         </div>
         <button id="queryBirdBtn">Query</button>
       </div>
@@ -121,7 +84,7 @@
       <div class="card">
         <label><strong>Get Full URL from Thumbnail</strong></label>
         <div class="input-group">
-          <input type="text" id="thumbnailUrlInput" placeholder="Enter thumbnail URL" />
+          <input type="text" id="thumbnailUrlInput" placeholder="Enter thumbnail URL"/>
         </div>
         <button id="getUrlBtn">Get URL</button>
       </div>
@@ -137,132 +100,131 @@
   <script>
     const API_BASE = 'https://0sdiaforc7.execute-api.us-east-1.amazonaws.com/dev';
     const birdNames = {
-      0: "Crow", 1: "Kingfisher", 2: "Myna",
-      3: "Owl", 4: "Peacock", 5: "Pigeon", 6: "Sparrow"
+      0:"Crow",1:"Kingfisher",2:"Myna",
+      3:"Owl",4:"Peacock",5:"Pigeon",6:"Sparrow"
     };
 
-    // Populate dropdowns
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded',()=>{
       const tagNameSelect = document.getElementById('tagNameSelect');
-      const birdNameSelect = document.getElementById('birdNameSelect');
-      for (const key in birdNames) {
-        const option1 = document.createElement('option');
-        option1.value = birdNames[key];
-        option1.textContent = birdNames[key];
-        tagNameSelect.appendChild(option1);
+      const birdNameSelect= document.getElementById('birdNameSelect');
+      const countSelect   = document.getElementById('tagCountSelect');
 
-        const option2 = option1.cloneNode(true);
-        birdNameSelect.appendChild(option2);
-      }
-    });
-
-    let selectedFileBase64 = '';
-
-    document.getElementById('uploadArea').addEventListener('click', () => document.getElementById('fileInput').click());
-    document.getElementById('fileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          selectedFileBase64 = reader.result.split(',')[1];
-          document.getElementById('uploadBtn').disabled = false;
-        };
-        reader.readAsDataURL(file);
-      } else {
-        alert('Please select a JPG or PNG image.');
-        document.getElementById('uploadBtn').disabled = true;
-      }
-    });
-
-    document.getElementById('uploadBtn').addEventListener('click', async () => {
-      if (!selectedFileBase64) { alert("No image selected."); return; }
-      try {
-        const response = await fetch(`${API_BASE}/tag`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: selectedFileBase64 })
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        renderResults(data.results);
-      } catch (err) { alert(`Error: ${err.message}`); }
-    });
-
-    document.getElementById('queryTagsBtn').addEventListener('click', async () => {
-      const bird = document.getElementById('tagNameSelect').value;
-      const count = document.getElementById('tagCountSelect').value;
-      if (!bird || !count) { alert("Please select both bird name and count."); return; }
-      try {
-        const response = await fetch(`${API_BASE}/search?bird=${encodeURIComponent(bird)}&count=${count}`, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        renderResults(data.results);
-      } catch (err) { alert(`Error: ${err.message}`); }
-    });
-
-    document.getElementById('queryBirdBtn').addEventListener('click', async () => {
-      const bird = document.getElementById('birdNameSelect').value;
-      if (!bird) { alert("Please select a bird name."); return; }
-      try {
-        const response = await fetch(`${API_BASE}/search-by-name?bird=${encodeURIComponent(bird)}`, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        renderResults(data.results);
-      } catch (err) { alert(`Error: ${err.message}`); }
-    });
-
-    document.getElementById('getUrlBtn').addEventListener('click', async () => {
-      const thumbnailUrl = document.getElementById('thumbnailUrlInput').value;
-      if (!thumbnailUrl) { alert("Please enter a thumbnail URL."); return; }
-      try {
-        const response = await fetch(`${API_BASE}/get-full-url?thumbnail_url=${encodeURIComponent(thumbnailUrl)}`, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        renderResults([data.results]);
-      } catch (err) { alert(`Error: ${err.message}`); }
-    });
-
-    function renderResults(results) {
-      const container = document.getElementById('queryResults');
-      container.innerHTML = '';
-      if (!results || results.length === 0) {
-        container.textContent = 'No results found.';
-        return;
-      }
-      results.forEach(item => {
-        const thumbnail = item.thumbnail_url || 'None';
-        const fullUrl = item.full_url ? item.full_url.replace(/^FILE#/, '') : 'None';
-        const publicUrl = convertToPublicUrl(fullUrl);
-        const fileType = item.file_type || 'None';
-        const div = document.createElement('div');
-        div.className = 'result-item';
-        div.innerHTML = `
-          <strong>Thumbnail:</strong> ${thumbnail}<br/>
-          <strong>Full URL:</strong> ${fullUrl}<br/>
-          <strong>Public URL:</strong> ${publicUrl}<br/>
-          <strong>Type:</strong> ${fileType}
-        `;
-        container.appendChild(div);
+      // 填充鸟名
+      Object.values(birdNames).forEach(name=>{
+        const o1=document.createElement('option');
+        o1.value=name; o1.textContent=name;
+        tagNameSelect.appendChild(o1);
+        const o2=o1.cloneNode(true);
+        birdNameSelect.appendChild(o2);
       });
-    }
-
-    function convertToPublicUrl(s3Url) {
-      if (s3Url && s3Url.startsWith('s3://')) {
-        const parts = s3Url.split('/');
-        const bucket = parts[2];
-        const key = parts.slice(3).join('/');
-        return `https://${bucket}.s3.us-east-1.amazonaws.com/${key}`;
+      // 填充数量 1–999
+      for(let i=1;i<=999;i++){
+        const opt=document.createElement('option');
+        opt.value=i; opt.textContent=i;
+        countSelect.appendChild(opt);
       }
-      return s3Url;
+    });
+
+    let selectedFileBase64='';
+
+    // 上传事件
+    document.getElementById('uploadArea')
+      .addEventListener('click',()=>document.getElementById('fileInput').click());
+    document.getElementById('fileInput')
+      .addEventListener('change',e=>{
+        const f=e.target.files[0];
+        if(f && (f.type==='image/jpeg'||f.type==='image/png')){
+          const r=new FileReader();
+          r.onload=()=>{ selectedFileBase64=r.result.split(',')[1]; document.getElementById('uploadBtn').disabled=false; };
+          r.readAsDataURL(f);
+        } else {
+          alert('Please select JPG/PNG.');
+          document.getElementById('uploadBtn').disabled=true;
+        }
+      });
+    document.getElementById('uploadBtn')
+      .addEventListener('click',async()=>{
+        if(!selectedFileBase64) return alert('No image.');
+        try{
+          const res=await fetch(`${API_BASE}/tag`,{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({image:selectedFileBase64})
+          });
+          if(!res.ok) throw new Error(res.status);
+          const data=await res.json();
+          renderResults(data.results);
+        }catch(e){ alert(`Error: ${e.message}`); }
+      });
+
+    // Query by tags
+    document.getElementById('queryTagsBtn')
+      .addEventListener('click',async()=>{
+        const b=document.getElementById('tagNameSelect').value;
+        const c=document.getElementById('tagCountSelect').value;
+        if(!b||!c) return alert('Select bird & count.');
+        try{
+          const res=await fetch(`${API_BASE}/search?bird=${encodeURIComponent(b)}&count=${c}`);
+          if(!res.ok) throw new Error(res.status);
+          const data=await res.json();
+          renderResults(data.results);
+        }catch(e){ alert(`Error: ${e.message}`); }
+      });
+    // Query by bird name
+    document.getElementById('queryBirdBtn')
+      .addEventListener('click',async()=>{
+        const b=document.getElementById('birdNameSelect').value;
+        if(!b) return alert('Select bird.');
+        try{
+          const res=await fetch(`${API_BASE}/search-by-name?bird=${encodeURIComponent(b)}`);
+          if(!res.ok) throw new Error(res.status);
+          const data=await res.json();
+          renderResults(data.results);
+        }catch(e){ alert(`Error: ${e.message}`); }
+      });
+    // Get full URL
+    document.getElementById('getUrlBtn')
+      .addEventListener('click',async()=>{
+        const t=document.getElementById('thumbnailUrlInput').value;
+        if(!t) return alert('Enter thumbnail URL.');
+        try{
+          const res=await fetch(`${API_BASE}/get-full-url?thumbnail_url=${encodeURIComponent(t)}`);
+          if(!res.ok) throw new Error(res.status);
+          const data=await res.json();
+          renderResults([data.results]);
+        }catch(e){ alert(`Error: ${e.message}`); }
+      });
+
+    // 工具函数 & 渲染
+    function convertToPublicUrl(s3){
+      if(s3.startsWith('s3://')){
+        const p=s3.split('/');
+        return `https://${p[2]}.s3.us-east-1.amazonaws.com/${p.slice(3).join('/')}`;
+      }
+      return s3;
+    }
+    function renderResults(arr){
+      const ct=document.getElementById('queryResults');
+      ct.innerHTML='';
+      if(!arr?.length){
+        ct.textContent='No results found.'; return;
+      }
+      arr.forEach(it=>{
+        const thumb=it.thumbnail_url||'None';
+        const full =it.full_url?.replace(/^FILE#/,'')||'None';
+        const pub  =convertToPublicUrl(full);
+        const type =it.file_type||'None';
+        const d=document.createElement('div');
+        d.className='result-item';
+        d.innerHTML=`
+          <strong>Thumbnail:</strong> ${thumb}<br/>
+          <strong>Full URL:</strong> ${full}<br/>
+          <strong>Public URL:</strong> ${pub}<br/>
+          <img class="thumb-img" src="${pub}" alt="thumb"/><br/>
+          <strong>Type:</strong> ${type}
+        `;
+        ct.appendChild(d);
+      });
     }
   </script>
 </body>
