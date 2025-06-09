@@ -7,6 +7,107 @@
     <title>Subscribe to BirdTag</title>
     <link rel="stylesheet" href="style.css" />
     <script src="auth.js" defer></script>
+    <style>
+        /* General card styling */
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        /* === UPDATED: Dropdown select box styling from your reference === */
+        .card select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        /* Container for the subscription tags */
+        .subscription-tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px 0;
+            min-height: 30px;
+        }
+
+        .tag {
+            display: inline-block;
+            background-color: #e0f3ff;
+            color: #007bff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            margin-right: 5px;
+            margin-bottom: 4px;
+            line-height: 1.5;
+            align-items: center;
+        }
+
+        .tag .remove-tag-btn {
+            display: none;
+            margin-left: 6px;
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #ff5252;
+            cursor: pointer;
+            padding: 0 4px;
+            border-radius: 50%;
+            line-height: 1;
+            transition: background-color 0.2s ease;
+        }
+
+        .tag .remove-tag-btn:hover {
+            background-color: rgba(255, 82, 82, 0.2);
+        }
+
+        .unsubscribe-mode .tag .remove-tag-btn {
+            display: inline-block;
+        }
+
+        .action-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 10px;
+            width: auto;
+            display: inline-block;
+        }
+
+        #subscribeBtn {
+            background-color: #28a745;
+        }
+
+        #subscribeBtn:hover {
+            background-color: #218838;
+        }
+
+        #unsubscribeBtn.btn-danger {
+            background-color: #ff5252 !important;
+        }
+
+        #unsubscribeBtn.btn-danger:hover {
+            background-color: #ff3030 !important;
+        }
+
+        #cancelBtn {
+            background-color: #6c757d;
+        }
+
+        #cancelBtn:hover {
+            background-color: #5a6268;
+        }
+    </style>
 </head>
 
 <body>
@@ -14,65 +115,112 @@
     <div id="user-info"></div>
 
     <div class="container">
-        <h1>Subscribe to a Bird Tag</h1>
+        <div class="card">
+            <h1>Subscribe to a Bird Tag</h1>
+            <p><strong>Your Email:</strong> <span id="userEmail">Loading...</span></p>
+            <label for="labelSelect"><strong>Select a Bird Label to Subscribe:</strong></label>
+            <select id="labelSelect">
+                <option value="">Choose a bird label</option>
+            </select>
+            <button id="subscribeBtn" class="action-btn">Subscribe</button>
+            <div id="subscribeResult" class="result" style="display: none; margin-top: 15px;"></div>
+        </div>
 
-        <p><strong>Your Email:</strong> <span id="userEmail">Loading...</span></p>
-
-        <label for="labelSelect"><strong>Select a Bird Label to Subscribe:</strong></label>
-        <select id="labelSelect" style="width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px;">
-            <option value="">-- Choose a bird label --</option>
-            <option value="owl">Owl</option>
-            <option value="pigeon">Pigeon</option>
-            <option value="crow">Crow</option>
-            <option value="sparrow">Sparrow</option>
-            <option value="eagle">Eagle</option>
-            <option value="magpie">Magpie</option>
-            <option value="seagull">Seagull</option>
-        </select>
-
-        <button id="subscribeBtn">Subscribe</button>
-        <div id="subscribeResult" class="result" style="display: none;"></div>
-
-        <h2 style="margin-top: 40px;">Your Current Subscriptions</h2>
-        <ul id="subscriptionList"></ul>
+        <div class="card">
+            <h2 style="margin-top: 0;">Your Current Subscriptions</h2>
+            <div id="subscriptionList" class="subscription-tag-container"></div>
+            <button id="unsubscribeBtn" class="action-btn btn-danger">Unsubscribe</button>
+            <button id="cancelBtn" class="action-btn" style="display: none;">Cancel</button>
+        </div>
     </div>
 
     <script>
+        // === NEW: Bird names list from your reference file ===
+        const birdNames = ["Crow", "Kingfisher", "Myna", "Owl", "Peacock", "Pigeon", "Sparrow"];
+
         document.addEventListener('DOMContentLoaded', async () => {
             requireAuth();
 
+            // === NEW: Populate dropdown menu on page load ===
+            populateBirdNameDropdown();
+
+            document.getElementById('subscribeBtn').addEventListener('click', handleSubscription);
+            document.getElementById('unsubscribeBtn').addEventListener('click', enterUnsubscribeMode);
+            document.getElementById('cancelBtn').addEventListener('click', exitUnsubscribeMode);
+
+            await loadUserSubscriptions();
+        });
+
+        // === NEW: Function to fill the select box with bird names ===
+        function populateBirdNameDropdown() {
+            const selectBox = document.getElementById('labelSelect');
+            birdNames.forEach(name => {
+                const option = document.createElement('option');
+                option.textContent = name; // e.g., "Crow"
+                option.value = name.toLowerCase(); // e.g., "crow"
+                selectBox.appendChild(option);
+            });
+        }
+
+        async function loadUserSubscriptions() {
             const email = AuthUtils.getCurrentUserEmail();
             const token = AuthUtils.getIdToken();
             document.getElementById('userEmail').textContent = email || 'Unknown';
 
+            const list = document.getElementById('subscriptionList');
+            const unsubscribeBtn = document.getElementById('unsubscribeBtn');
+            list.innerHTML = "<p>Loading subscriptions...</p>";
+
             try {
                 const response = await fetch(`https://zvgwl3l6l4.execute-api.us-east-1.amazonaws.com/v1/subscribe?email=${encodeURIComponent(email)}`, {
                     method: 'GET',
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
+                    headers: { Authorization: `Bearer ${token}` }
                 });
 
+                if (!response.ok) throw new Error(`Failed to fetch subscriptions: ${response.status}`);
+
                 const data = await response.json();
-                const list = document.getElementById('subscriptionList');
                 list.innerHTML = "";
 
                 if (data.labels && data.labels.length > 0) {
                     data.labels.forEach(label => {
-                        const item = document.createElement('li');
-                        item.textContent = label.charAt(0).toUpperCase() + label.slice(1);
-                        list.appendChild(item);
+                        const tag = createTagElement(label);
+                        list.appendChild(tag);
                     });
+                    unsubscribeBtn.style.display = 'inline-block';
                 } else {
-                    list.innerHTML = "<li>No subscriptions yet.</li>";
+                    list.innerHTML = "<p>No subscriptions yet.</p>";
+                    unsubscribeBtn.style.display = 'none';
                 }
             } catch (error) {
                 console.error("Failed to fetch subscriptions", error);
+                list.innerHTML = "<p style='color: red;'>Could not load subscriptions.</p>";
+                unsubscribeBtn.style.display = 'none';
             }
-        });
+        }
 
-        document.getElementById('subscribeBtn').addEventListener('click', async () => {
-            const label = document.getElementById('labelSelect').value;
+        function createTagElement(label) {
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.dataset.tagname = label;
+
+            const textNode = document.createTextNode(label.charAt(0).toUpperCase() + label.slice(1));
+            tag.appendChild(textNode);
+
+            const removeBtn = document.createElement('span');
+            removeBtn.className = 'remove-tag-btn';
+            removeBtn.innerHTML = '&times;';
+            removeBtn.title = `Unsubscribe from ${label}`;
+            removeBtn.onclick = () => handleUnsubscribe(label);
+
+            tag.appendChild(removeBtn);
+            return tag;
+        }
+
+        async function handleSubscription() {
+            const labelSelect = document.getElementById('labelSelect');
+            const label = labelSelect.value;
+            const selectedText = labelSelect.options[labelSelect.selectedIndex].text;
             const resultEl = document.getElementById('subscribeResult');
             const email = AuthUtils.getCurrentUserEmail();
             const token = AuthUtils.getIdToken();
@@ -87,29 +235,69 @@
             try {
                 const res = await fetch('https://zvgwl3l6l4.execute-api.us-east-1.amazonaws.com/v1/subscribe', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`
-                    },
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                     body: JSON.stringify({ email, label })
                 });
 
                 const data = await res.json();
                 if (res.ok) {
-                    resultEl.textContent = `🎉 Successfully subscribed to "${label.charAt(0).toUpperCase() + label.slice(1)}". Check your email!`;
+                    resultEl.textContent = `🎉 Successfully subscribed to "${selectedText}".`;
                     resultEl.className = 'result success';
-                    location.reload();
+                    await loadUserSubscriptions();
+                    exitUnsubscribeMode();
                 } else {
-                    resultEl.textContent = `Subscription failed: ${data.error || res.status}`;
+                    resultEl.textContent = `Subscription failed: ${data.error || 'Already subscribed.'}`;
                     resultEl.className = 'result error';
                 }
             } catch (err) {
                 resultEl.textContent = `Error: ${err.message}`;
                 resultEl.className = 'result error';
             }
-
             resultEl.style.display = 'block';
-        });
+        }
+
+        async function handleUnsubscribe(label) {
+            if (!confirm(`Are you sure you want to unsubscribe from "${label}"?`)) return;
+
+            const email = AuthUtils.getCurrentUserEmail();
+            const token = AuthUtils.getIdToken();
+
+            try {
+                const res = await fetch('https://zvgwl3l6l4.execute-api.us-east-1.amazonaws.com/v1/subscribe', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({ email, label })
+                });
+
+                if (res.ok) {
+                    alert(`Successfully unsubscribed from "${label}".`);
+                    await loadUserSubscriptions();
+                } else {
+                    const data = await res.json();
+                    alert(`Failed to unsubscribe: ${data.error || res.status}`);
+                }
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                exitUnsubscribeMode();
+            }
+        }
+
+        function enterUnsubscribeMode() {
+            document.getElementById('subscriptionList').classList.add('unsubscribe-mode');
+            document.getElementById('unsubscribeBtn').style.display = 'none';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+        }
+
+        function exitUnsubscribeMode() {
+            document.getElementById('subscriptionList').classList.remove('unsubscribe-mode');
+            document.getElementById('cancelBtn').style.display = 'none';
+            if (document.querySelectorAll('.tag').length > 0) {
+                document.getElementById('unsubscribeBtn').style.display = 'inline-block';
+            } else {
+                document.getElementById('unsubscribeBtn').style.display = 'none';
+            }
+        }
     </script>
 </body>
 
