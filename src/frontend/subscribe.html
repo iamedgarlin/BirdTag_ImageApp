@@ -232,6 +232,17 @@
                 return;
             }
 
+            // === ✅ Check if already subscribed
+            const existingTags = Array.from(document.querySelectorAll('#subscriptionList .tag'))
+                .map(tag => tag.dataset.tagname.toLowerCase());
+
+            if (existingTags.includes(label.toLowerCase())) {
+                resultEl.textContent = `You have already subscribed to "${selectedText}".`;
+                resultEl.className = 'result error';
+                resultEl.style.display = 'block';
+                return;
+            }
+
             try {
                 const res = await fetch('https://zvgwl3l6l4.execute-api.us-east-1.amazonaws.com/v1/subscribe', {
                     method: 'POST',
@@ -253,6 +264,7 @@
                 resultEl.textContent = `Error: ${err.message}`;
                 resultEl.className = 'result error';
             }
+
             resultEl.style.display = 'block';
         }
 
