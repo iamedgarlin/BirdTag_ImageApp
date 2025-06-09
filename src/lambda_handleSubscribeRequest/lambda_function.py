@@ -7,7 +7,7 @@ dynamodb = boto3.resource('dynamodb')
 sns = boto3.client('sns')
 
 TABLE_NAME = os.environ.get('TABLE_NAME', 'birdtag_subscriptions')
-SNS_TOPIC_ARN = os.environ.get('SNS_TOPIC_ARN')
+SNS_TOPIC_ARN = os.environ.get('SNS_TOPIC_ARN')  # Optional
 
 table = dynamodb.Table(TABLE_NAME)
 
@@ -17,7 +17,7 @@ def respond(status, body):
         "headers": {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+            "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
             "Access-Control-Allow-Headers": "Content-Type,Authorization"
         },
         "body": json.dumps(body)
@@ -26,30 +26,29 @@ def respond(status, body):
 def lambda_handler(event, context):
     method = event.get('httpMethod', '').upper()
 
-    # Handle CORS preflight
     if method == 'OPTIONS':
         return respond(200, {"message": "CORS OK"})
 
     headers = event.get('headers', {})
     body = json.loads(event.get('body') or '{}')
 
-    # Support both GET (query) and others (body)
+    # Support GET (via query params) and others (via JSON body)
     if method == 'GET':
         email = event.get('queryStringParameters', {}).get('email')
+        label = None
     else:
         email = body.get('email')
-
-    label = body.get('label')
+        label = body.get('label')
 
     if method == 'POST':
         if not email or not label:
             return respond(400, {"error": "Missing email or label"})
 
         try:
-            # Save subscription to DB
+            # Save to DB
             table.put_item(Item={'email': email, 'label': label})
 
-            # Subscribe email to SNS Topic
+            # Try to subscribe user email to the SNS topic
             try:
                 sns.subscribe(
                     TopicArn=SNS_TOPIC_ARN,
@@ -74,6 +73,17 @@ def lambda_handler(event, context):
             )
             labels = [item['label'] for item in result.get('Items', [])]
             return respond(200, {"email": email, "labels": labels})
+
+        except Exception as e:
+            return respond(500, {"error": str(e)})
+
+    elif method == 'DELETE':
+        if not email or not label:
+            return respond(400, {"error": "Missing email or label"})
+
+        try:
+            table.delete_item(Key={'email': email, 'label': label})
+            return respond(200, {"message": f"Unsubscribed from {label}"})
 
         except Exception as e:
             return respond(500, {"error": str(e)})
