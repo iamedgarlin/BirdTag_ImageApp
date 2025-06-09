@@ -43,12 +43,19 @@
             flex-direction: column;
         }
 
+<<<<<<< Updated upstream
         /* --- MODIFICATION: Vertically center the content within the card --- */
+=======
+>>>>>>> Stashed changes
         .card-content {
             flex-grow: 1;
             display: flex;
             flex-direction: column;
+<<<<<<< Updated upstream
             justify-content: center; /* This is the key for vertical alignment */
+=======
+            justify-content: center;
+>>>>>>> Stashed changes
         }
 
         .input-group {
@@ -58,7 +65,10 @@
             margin-top: 10px;
         }
 
+<<<<<<< Updated upstream
         /* --- MODIFICATION: Styling for the new number input --- */
+=======
+>>>>>>> Stashed changes
         select,
         input[type="text"],
         input[type="number"] {
@@ -78,7 +88,11 @@
             border: none;
             border-radius: 5px;
             cursor: pointer;
+<<<<<<< Updated upstream
             margin-top: 20px; /* Increased top margin for buttons */
+=======
+            margin-top: 20px;
+>>>>>>> Stashed changes
         }
 
         button:disabled {
@@ -114,6 +128,37 @@
                 flex: 1 1 100%;
             }
         }
+<<<<<<< Updated upstream
+=======
+
+        .upload-progress {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #e9f5ff;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .error-message {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #ffe6e6;
+            border: 1px solid #ff9999;
+            border-radius: 5px;
+            color: #cc0000;
+            display: none;
+        }
+
+        .debug-info {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            display: none;
+        }
+>>>>>>> Stashed changes
     </style>
 </head>
 
@@ -132,6 +177,14 @@
                         <p>Click to browse and upload an image</p>
                         <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" style="display:none" />
                     </div>
+<<<<<<< Updated upstream
+=======
+                    <div class="upload-progress" id="uploadProgress">
+                        <p id="progressText">Uploading...</p>
+                    </div>
+                    <div class="error-message" id="uploadError"></div>
+                    <div class="debug-info" id="debugInfo"></div>
+>>>>>>> Stashed changes
                 </div>
                 <button id="uploadBtn" class="upload-btn" disabled>Find Matching Files</button>
             </div>
@@ -182,16 +235,45 @@
 
     <script>
         const API_BASE = 'https://0sdiaforc7.execute-api.us-east-1.amazonaws.com/dev';
+<<<<<<< Updated upstream
+=======
+        const UPLOAD_API = 'https://7uk6j707nc.execute-api.us-east-1.amazonaws.com/prod/generate-upload-url';
+>>>>>>> Stashed changes
         const birdNames = {
             0: "Crow", 1: "Kingfisher", 2: "Myna",
             3: "Owl", 4: "Peacock", 5: "Pigeon", 6: "Sparrow"
         };
 
+<<<<<<< Updated upstream
         window.addEventListener('DOMContentLoaded', () => {
             const tagNameSelect = document.getElementById('tagNameSelect');
             const birdNameSelect = document.getElementById('birdNameSelect');
             
             // --- MODIFICATION: Removed the countSelect variable
+=======
+        function showDebugInfo(message) {
+            const debugDiv = document.getElementById('debugInfo');
+            debugDiv.textContent = message;
+            debugDiv.style.display = 'block';
+            console.log('Debug:', message);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('uploadError');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            console.error('Error:', message);
+        }
+
+        function hideError() {
+            document.getElementById('uploadError').style.display = 'none';
+            document.getElementById('debugInfo').style.display = 'none';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const tagNameSelect = document.getElementById('tagNameSelect');
+            const birdNameSelect = document.getElementById('birdNameSelect');
+>>>>>>> Stashed changes
 
             Object.values(birdNames).forEach(name => {
                 const o1 = document.createElement('option');
@@ -200,26 +282,44 @@
                 const o2 = o1.cloneNode(true);
                 birdNameSelect.appendChild(o2);
             });
+<<<<<<< Updated upstream
             
             // --- MODIFICATION: Removed the loop that populated the count dropdown
         });
 
         let selectedFileBase64 = '';
+=======
+        });
+
+        let selectedFile = null;
+>>>>>>> Stashed changes
 
         document.getElementById('uploadArea').addEventListener('click', () => document.getElementById('fileInput').click());
         document.getElementById('fileInput').addEventListener('change', e => {
             const f = e.target.files[0];
             if (f && (f.type === 'image/jpeg' || f.type === 'image/png')) {
+<<<<<<< Updated upstream
                 const r = new FileReader();
                 r.onload = () => { selectedFileBase64 = r.result.split(',')[1]; document.getElementById('uploadBtn').disabled = false; };
                 r.readAsDataURL(f);
             } else {
                 alert('Please select a JPG or PNG file.');
                 document.getElementById('uploadBtn').disabled = true;
+=======
+                selectedFile = f;
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('uploadArea').querySelector('p').textContent = `Selected: ${f.name}`;
+                hideError();
+            } else {
+                alert('Please select a JPG or PNG file.');
+                document.getElementById('uploadBtn').disabled = true;
+                selectedFile = null;
+>>>>>>> Stashed changes
             }
         });
 
         document.getElementById('uploadBtn').addEventListener('click', async () => {
+<<<<<<< Updated upstream
             if (!selectedFileBase64) return alert('No image selected.');
             try {
                 const res = await fetch(`${API_BASE}/tag`, {
@@ -231,11 +331,130 @@
                 const data = await res.json();
                 renderResults(data.results);
             } catch (e) { alert(`Error: ${e.message}`); }
+=======
+            if (!selectedFile) return alert('No image selected.');
+            
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressText = document.getElementById('progressText');
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            hideError();
+            
+            try {
+                uploadBtn.disabled = true;
+                progressDiv.style.display = 'block';
+                progressText.textContent = 'Getting upload URL...';
+
+                showDebugInfo(`Requesting upload URL for file: ${selectedFile.name}, type: ${selectedFile.type}`);
+
+                // Step 1: Get presigned URL from upload API
+                const uploadPayload = { contentType: selectedFile.type };
+                showDebugInfo(`Sending payload: ${JSON.stringify(uploadPayload)}`);
+
+                const urlResponse = await fetch(UPLOAD_API, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(uploadPayload)
+                });
+
+                showDebugInfo(`Upload API response status: ${urlResponse.status}`);
+
+                if (!urlResponse.ok) {
+                    const errorText = await urlResponse.text();
+                    showDebugInfo(`Upload API error response: ${errorText}`);
+                    throw new Error(`Failed to get upload URL: ${urlResponse.status} - ${errorText}`);
+                }
+
+                const urlData = await urlResponse.json();
+                showDebugInfo(`Upload URL response: ${JSON.stringify(urlData)}`);
+                
+                const { uploadUrl, key } = urlData;
+                if (!uploadUrl || !key) {
+                    throw new Error('Invalid response from upload API - missing uploadUrl or key');
+                }
+
+                // Step 2: Upload file directly to S3 using presigned URL
+                progressText.textContent = 'Uploading image to S3...';
+                showDebugInfo(`Uploading to S3 with key: ${key}`);
+                showDebugInfo(`Upload URL: ${uploadUrl.substring(0, 100)}...`);
+                
+                const uploadResponse = await fetch(uploadUrl, {
+                    method: 'PUT',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': selectedFile.type
+                    },
+                    body: selectedFile
+                }).catch(fetchError => {
+                    showDebugInfo(`Fetch error details: ${fetchError.message}`);
+                    throw new Error(`Network error during S3 upload: ${fetchError.message}`);
+                });
+
+                showDebugInfo(`S3 upload response status: ${uploadResponse.status}`);
+
+                if (!uploadResponse.ok) {
+                    let errorText = 'Unknown error';
+                    try {
+                        errorText = await uploadResponse.text();
+                    } catch (e) {
+                        showDebugInfo(`Could not read error response: ${e.message}`);
+                    }
+                    showDebugInfo(`S3 upload error: ${errorText}`);
+                    throw new Error(`Failed to upload file to S3: ${uploadResponse.status} - ${errorText}`);
+                }
+
+                progressText.textContent = 'Processing uploaded image...';
+
+                // Step 3: Process the uploaded image using the TAG API (修复：使用正确的端点和payload)
+                showDebugInfo(`Processing image with key: ${key}`);
+                
+                const processResponse = await fetch(UPLOAD_API, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        imageKey: key,  // 修复：使用正确的字段名
+                        action: 'find_similar'  // 添加动作类型
+                    })
+                });
+
+                showDebugInfo(`Process API response status: ${processResponse.status}`);
+
+                if (!processResponse.ok) {
+                    const errorText = await processResponse.text();
+                    showDebugInfo(`Process API error: ${errorText}`);
+                    throw new Error(`Failed to process image: ${processResponse.status} - ${errorText}`);
+                }
+
+                const data = await processResponse.json();
+                showDebugInfo(`Process response: ${JSON.stringify(data)}`);
+                
+                renderResults(data.results);
+                
+                progressText.textContent = 'Upload and processing complete!';
+                setTimeout(() => {
+                    progressDiv.style.display = 'none';
+                }, 2000);
+
+            } catch (e) {
+                console.error('Upload error:', e);
+                showError(`Error: ${e.message}`);
+                progressDiv.style.display = 'none';
+            } finally {
+                uploadBtn.disabled = false;
+            }
+>>>>>>> Stashed changes
         });
 
         document.getElementById('queryTagsBtn').addEventListener('click', async () => {
             const b = document.getElementById('tagNameSelect').value;
+<<<<<<< Updated upstream
             // --- MODIFICATION: Get value from the new input field ---
+=======
+>>>>>>> Stashed changes
             const c = document.getElementById('tagCountInput').value;
             if (!b || !c) return alert('Please select a bird name and enter a count.');
             try {
