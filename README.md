@@ -1,93 +1,109 @@
-# BirdTag-AWS-ImageApp-Group1
+# BirdTag: An AWS-powered Serverless Media Storage System
 
+## 1. Introduction
 
+**BirdTag** is a cloud-based media storage system built for **Monash Birdy Buddies (MBB)** to address the challenge of managing scattered research data, including images, audio, and videos. This project delivers a centralized and secure AWS serverless platform for media storage and retrieval. Its core functionality includes:
 
-## Getting started
+- Automatically tagging uploaded files with bird species.
+- Enabling advanced, tag-based searches.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+---
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 2. Core Features
 
-## Add your files
+### User Authentication
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- Uses **AWS Cognito** for user registration, login, and session management.
+- Unauthenticated users have restricted access and are redirected to the login/registration page.
+- Fine-grained permission control over AWS resources (such as S3, Lambda) is managed through **IAM Roles**.
 
-```
-cd existing_repo
-git remote add origin https://git.infotech.monash.edu/fit52258384121/pixtag-aws-imageapp-group1.git
-git branch -M main
-git push -uf origin main
-```
+### File Handling
 
-## Integrate with your tools
+- Users can upload media files to an **S3 bucket** through the UI or API.
+- File uploads automatically trigger a **Lambda function**.
+- **Thumbnail Generation**: Automatically creates and stores a smaller thumbnail for uploaded images.
+- **Auto-Tagging**: Uses a pre-trained ML model to automatically identify bird species and generate tags.
 
-- [ ] [Set up project integrations](https://git.infotech.monash.edu/fit52258384121/pixtag-aws-imageapp-group1/-/settings/integrations)
+### Data Management
 
-## Collaborate with your team
+- File metadata, S3 URLs, thumbnail URLs, and auto-generated tags are stored in a **DynamoDB** database for quick retrieval.
+- Supports **dynamic model updates** without modifying the Lambda source code.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Advanced Queries
 
-## Test and Deploy
+- Provides a **RESTful API** via **API Gateway** to support complex queries:
+  - Query by one or more tags (species) and their counts.
+  - Query by filename, thumbnail URL, or file content.
+  - Supports manual bulk adding or removing of tags.
+  - Supports deleting files and their associated data.
 
-Use the built-in continuous integration in GitLab.
+### Notifications
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+- Uses **AWS SNS** to allow users to subscribe to specific tags.
+- When a matching new file is uploaded, subscribed users receive an **email notification**.
 
-***
+---
 
-# Editing this README
+## 3. Architecture
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+This system is entirely based on the **AWS serverless architecture** to ensure high availability, scalability, and cost-effectiveness.
 
-## Suggestions for a good README
+### Core AWS Services
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+- **AWS Cognito**: User authentication and authorization.
+- **Amazon S3**: Primary media file storage service.
+- **AWS Lambda**: Executes core business logic (file processing, tag generation, database operations).
+- **Amazon DynamoDB**: NoSQL database for storing file metadata and tags.
+- **Amazon API Gateway**: Creates, publishes, and manages secure RESTful APIs.
+- **AWS IAM**: Manages secure access permissions to AWS services.、
 
-## Name
-Choose a self-explaining name for your project.
+---
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## 4. Setup and User Guide
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### 4.1 User Authentication
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+- **Sign Up**: Visit the application's registration page and provide an email, name, and password to create a new account.
+- **Verify**: AWS Cognito will send a verification email. Please check your inbox and complete the verification process.
+- **Sign In**: Use your credentials to log into the system and access all features.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### 4.2 Uploading Files
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+- After logging in, navigate to the **Upload** page.
+- Select one or more media files (**images, audio, videos**) and click **Upload**.
+- The files will be uploaded directly to **S3**, automatically triggering the backend processing workflow (thumbnail and tag generation).
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### 4.3 Querying Files
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The system supports multiple ways to query stored files:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+#### Query by Tags
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+- Enter the bird species you are interested in (e.g., `crow`) and an optional count (e.g., `{"crow": 2, "pigeon": 1}`).
+- The system will return image thumbnails and video links that contain all specified tags.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+#### Query by Thumbnail URL
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- Enter the **thumbnail URL**.
+- The system will return the URL of the corresponding full-size image.
 
-## License
-For open source projects, say how it is licensed.
+#### Query by File Content
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- Upload a **sample file**.
+- The system will analyze the file to identify the birds in it and return all files in the database that contain the same birds.
+
+### 4.4 Managing Tags and Files
+
+#### Manual Tag Management
+
+- Provide a list of one or more **file URLs** and the **tags** to add or remove.
+- The `operation` field:
+  - `1` indicates **adding** tags.
+  - `0` indicates **removing** tags.
+
+#### Deleting Files
+
+- Provide a list of one or more **file URLs**.
+- The system will permanently delete these files and their related data from **S3** and **DynamoDB**.
+
+---
